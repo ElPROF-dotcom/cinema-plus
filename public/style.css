@@ -208,3 +208,14 @@
 .tmdb-result-info .primary{padding:7px 12px;font-size:11px}
 .tmdb-result-info button:disabled{opacity:.65;cursor:wait}
 @media(max-width:700px){.tmdb-search{grid-template-columns:1fr}.tmdb-result{gap:10px}.tmdb-result img{width:65px;height:96px}}
+
+
+/* TMDB bulk import */
+.tmdb-bulk{margin:16px 0;padding:16px;background:#121a26;border:1px solid #e6b45c30;border-radius:12px}
+.tmdb-bulk h4{margin:0 0 6px;color:#f1d49d;font-size:15px}
+.tmdb-bulk .sub{margin:0 0 12px;line-height:1.8}
+.tmdb-bulk-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tmdb-bulk-controls button{grid-column:1/-1}
+#tmdbBulkStatus{margin:10px 0 0;line-height:1.8}
+#tmdbBulkStart:disabled{opacity:.6;cursor:wait}
+@media(max-width:700px){.tmdb-bulk-controls{grid-template-columns:1fr}.tmdb-bulk-controls button{grid-column:auto}}
