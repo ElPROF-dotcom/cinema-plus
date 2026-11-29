@@ -484,52 +484,121 @@ app.get("/api/titles", asyncRoute(async (req, res) => {
   res.json({ titles: result.rows });
 }));
 
-// تفاصيل فيلم أو مسلسل مع بيانات طاقم العمل من TMDB عند أول فتح
+// جلب وتوحيد بيانات طاقم العمل من TMDB للأفلام والمسلسلات
+async function fetchTitleCredits(title) {
+  const endpoint = title.kind === "movie" ? `movie/${title.tmdb_id}` : `tv/${title.tmdb_id}`;
+  const detail = await tmdbRequest(`${endpoint}?language=ar-SA&append_to_response=credits`);
+  let castSource = detail.credits?.cast || [];
+  let crewSource = detail.credits?.crew || [];
+
+  // بيانات المسلسلات المجمعة أدق في الأدوار المتكررة عبر المواسم.
+  if (title.kind === "series") {
+    try {
+      const aggregate = await tmdbRequest(`tv/${title.tmdb_id}/aggregate_credits?language=ar-SA`);
+      if (Array.isArray(aggregate.cast) && aggregate.cast.length) castSource = aggregate.cast;
+      if (Array.isArray(aggregate.crew) && aggregate.crew.length) crewSource = aggregate.crew;
+    } catch (error) {
+      console.warn("TMDB aggregate credits unavailable:", error.message);
+    }
+  }
+
+  const cast = castSource.slice(0, 20).map(person => {
+    const role = person.character ||
+      (Array.isArray(person.roles) ? person.roles.map(item => item.character).filter(Boolean).join(" / ") : "");
+    return {
+      name: person.name || "",
+      character: role,
+      profile: person.profile_path ? `https://image.tmdb.org/t/p/w185${person.profile_path}` : ""
+    };
+  }).filter(person => person.name);
+
+  const directors = crewSource
+    .filter(person => person.job === "Director" || person.job === "Series Director" ||
+      (person.department === "Directing" && person.job === "Director"))
+    .map(person => person.name).filter(Boolean);
+  if (title.kind === "series" && Array.isArray(detail.created_by)) {
+    directors.push(...detail.created_by.map(person => person.name).filter(Boolean));
+  }
+
+  const writers = crewSource
+    .filter(person => ["Writer", "Screenplay", "Story", "Teleplay", "Creator"].includes(person.job))
+    .map(person => person.name).filter(Boolean);
+  const producers = crewSource
+    .filter(person => ["Producer", "Executive Producer", "Co-Producer"].includes(person.job))
+    .map(person => person.name).filter(Boolean);
+  const companies = (detail.production_companies || []).map(company => company.name).filter(Boolean);
+
+  const updated = await pool.query(
+    `UPDATE titles SET cast_members=$1::jsonb, directors=$2::jsonb, writers=$3::jsonb,
+      producers=$4::jsonb, production_companies=$5::jsonb, runtime=$6,
+      seasons_count=$7, episodes_count=$8, metadata_updated_at=CURRENT_TIMESTAMP
+     WHERE id=$9 RETURNING *`,
+    [
+      JSON.stringify(cast),
+      JSON.stringify([...new Set(directors)]),
+      JSON.stringify([...new Set(writers)]),
+      JSON.stringify([...new Set(producers)]),
+      JSON.stringify([...new Set(companies)]),
+      title.kind === "movie" ? (detail.runtime || null) : (detail.episode_run_time?.[0] || null),
+      title.kind === "series" ? (detail.number_of_seasons || null) : null,
+      title.kind === "series" ? (detail.number_of_episodes || null) : null,
+      title.id
+    ]
+  );
+  return updated.rows[0];
+}
+
+// تفاصيل فيلم أو مسلسل: تحميل بيانات الطاقم تلقائيًا عند الحاجة
 app.get("/api/titles/:id", asyncRoute(async (req, res) => {
   const result = await pool.query(
     "SELECT * FROM titles WHERE id = $1 AND status = 'published'",
     [req.params.id]
   );
-
-  if (!result.rows[0]) {
-    return res.status(404).json({ error: "المحتوى غير موجود." });
-  }
+  if (!result.rows[0]) return res.status(404).json({ error: "المحتوى غير موجود." });
 
   let title = result.rows[0];
-  if (title.tmdb_id && !title.metadata_updated_at && TMDB_ACCESS_TOKEN) {
+  const hasCredits = (Array.isArray(title.cast_members) && title.cast_members.length) ||
+    (Array.isArray(title.directors) && title.directors.length) ||
+    (Array.isArray(title.writers) && title.writers.length) ||
+    (Array.isArray(title.producers) && title.producers.length);
+
+  if (title.tmdb_id && TMDB_ACCESS_TOKEN && (!title.metadata_updated_at || !hasCredits)) {
     try {
-      const endpoint = title.kind === "movie" ? `movie/${title.tmdb_id}` : `tv/${title.tmdb_id}`;
-      const detail = await tmdbRequest(`${endpoint}?language=ar-SA&append_to_response=credits`);
-      const credits = detail.credits || {};
-      const cast = (credits.cast || []).slice(0, 15).map(person => ({
-        name: person.name, character: person.character || "", profile: person.profile_path ? `https://image.tmdb.org/t/p/w185${person.profile_path}` : ""
-      }));
-      const crew = credits.crew || [];
-      const directors = crew.filter(p => p.job === "Director" || p.department === "Directing" && p.job === "Series Director").map(p => p.name).filter(Boolean).slice(0, 5);
-      if (title.kind === "series" && Array.isArray(detail.created_by)) {
-        directors.push(...detail.created_by.map(p => p.name).filter(Boolean));
-      }
-      const writers = crew.filter(p => ["Writer", "Screenplay", "Story", "Teleplay"].includes(p.job)).map(p => p.name).filter(Boolean).slice(0, 10);
-      const producers = crew.filter(p => ["Producer", "Executive Producer", "Co-Producer"].includes(p.job)).map(p => p.name).filter(Boolean).slice(0, 10);
-      const companies = (detail.production_companies || []).map(company => company.name).filter(Boolean);
-      const runtime = title.kind === "movie" ? (detail.runtime || null) : (detail.episode_run_time?.[0] || null);
-      const seasons = title.kind === "series" ? (detail.number_of_seasons || null) : null;
-      const episodes = title.kind === "series" ? (detail.number_of_episodes || null) : null;
-      const updated = await pool.query(
-        `UPDATE titles SET cast_members=$1::jsonb, directors=$2::jsonb, writers=$3::jsonb,
-          producers=$4::jsonb, production_companies=$5::jsonb, runtime=$6,
-          seasons_count=$7, episodes_count=$8, metadata_updated_at=CURRENT_TIMESTAMP
-         WHERE id=$9 RETURNING *`,
-        [JSON.stringify(cast), JSON.stringify([...new Set(directors)]), JSON.stringify([...new Set(writers)]),
-         JSON.stringify([...new Set(producers)]), JSON.stringify(companies), runtime, seasons, episodes, title.id]
-      );
-      title = updated.rows[0];
+      title = await fetchTitleCredits(title);
     } catch (error) {
       console.error("TMDB credits lookup failed:", error.message);
     }
   }
-
   res.json({ title });
+}));
+
+// تحديث دفعة من بيانات الطاقم للأعمال الموجودة مسبقًا دون إعادة استيرادها
+app.post("/api/admin/tmdb/refresh-credits", auth, admin, asyncRoute(async (req, res) => {
+  const afterId = Math.max(0, Number(req.body?.after_id) || 0);
+  const limit = Math.min(10, Math.max(1, Number(req.body?.limit) || 10));
+  const result = await pool.query(
+    `SELECT * FROM titles
+     WHERE tmdb_id IS NOT NULL AND id > $1
+     ORDER BY id ASC LIMIT $2`,
+    [afterId, limit + 1]
+  );
+  const batch = result.rows.slice(0, limit);
+  let updated = 0;
+  let failed = 0;
+  for (const title of batch) {
+    try {
+      await fetchTitleCredits(title);
+      updated++;
+    } catch (error) {
+      failed++;
+      console.error(`Credits refresh failed for title ${title.id}:`, error.message);
+    }
+  }
+  res.json({
+    updated, failed,
+    next_after_id: batch.length ? Number(batch[batch.length - 1].id) : afterId,
+    has_more: result.rows.length > limit
+  });
 }));
 
 // التصنيفات
