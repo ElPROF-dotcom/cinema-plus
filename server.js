@@ -1000,6 +1000,47 @@ app.get(["/title/:id", "/movie/:id"], (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
+// خريطة الموقع الديناميكية لمحركات البحث
+app.get("/sitemap.xml", asyncRoute(async (req, res) => {
+  const siteUrl = "https://cinema-plus-silk.vercel.app";
+  const result = await pool.query(
+    "SELECT id, created_at FROM titles WHERE status = 'published' ORDER BY created_at DESC"
+  );
+
+  const escapeXml = value => String(value).replace(/[<>&"']/g, char => ({
+    "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;"
+  })[char]);
+
+  const entries = [
+    { loc: siteUrl + "/", lastmod: new Date().toISOString().slice(0, 10) },
+    ...result.rows.map(row => ({
+      loc: siteUrl + "/title/" + encodeURIComponent(row.id),
+      lastmod: row.created_at ? new Date(row.created_at).toISOString().slice(0, 10) : ""
+    }))
+  ];
+
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    entries.map(entry =>
+      "  <url><loc>" + escapeXml(entry.loc) + "</loc>" +
+      (entry.lastmod ? "<lastmod>" + escapeXml(entry.lastmod) + "</lastmod>" : "") +
+      "</url>"
+    ).join("\n") +
+    "\n</urlset>";
+
+  res.status(200);
+  res.set("Content-Type", "application/xml; charset=utf-8");
+  res.set("Cache-Control", "public, max-age=300");
+  res.send(xml);
+}));
+
+// تعليمات الزحف لمحركات البحث
+app.get("/robots.txt", (req, res) => {
+  res.type("text/plain").send(
+    "User-agent: *\\nAllow: /\\nDisallow: /api/\\n\\nSitemap: https://cinema-plus-silk.vercel.app/sitemap.xml\\n"
+  );
+});
+
 // الصفحة الرئيسية وباقي المسارات العامة
 app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
