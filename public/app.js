@@ -30,7 +30,7 @@ async function loadTitles(){
     const {titles}=await api("/api/titles?"+p.toString());allTitles=titles;
     $("#grid").innerHTML=titles.map(card).join("");$("#empty").classList.toggle("hidden",titles.length>0);
     if(!titles.length)$("#grid").innerHTML="";
-    $(".movie-card").forEach(c=>c.addEventListener("click",e=>{if(e.target.closest("[data-fav]"))return;window.location.href="/title/"+encodeURIComponent(c.dataset.id)}));
+    $$(".movie-card").forEach(c=>c.addEventListener("click",e=>{if(e.target.closest("[data-fav]"))return;window.location.href="/title/"+encodeURIComponent(c.dataset.id)}));
     $$("[data-fav]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();toggleFavorite(b.dataset.fav,b)}));
   }catch(e){$("#grid").innerHTML=`<p class="empty">${esc(e.message)}</p>`}
 }
