@@ -82,9 +82,40 @@ async function showFavorites(){
   if(!token){openAuth();return}
   try{const {titles}=await api("/api/favorites");$("#sectionTitle").innerHTML="قائمتي <em>المفضلة</em>";$("#grid").innerHTML=titles.map(card).join("");$("#empty").classList.toggle("hidden",titles.length>0);$("#catalog").scrollIntoView();$$(".movie-card").forEach(c=>c.onclick=()=>openDetail(c.dataset.id))}catch(e){toast(e.message)}
 }
+async function searchTMDB(event){
+  event.preventDefault();
+  const query=$("#tmdbQuery").value.trim();
+  const kind=$("#tmdbKind").value;
+  const results=$("#tmdbResults");
+  $("#tmdbError").textContent="";
+  if(query.length<2){$("#tmdbError").textContent="اكتب حرفين على الأقل.";return}
+  results.innerHTML='<p class="loading">جاري البحث في TMDB...</p>';
+  try{
+    const data=await api("/api/admin/tmdb/search?q="+encodeURIComponent(query)+"&kind="+encodeURIComponent(kind));
+    if(!data.results.length){results.innerHTML='<p class="empty">لم يتم العثور على نتائج.</p>';return}
+    results.innerHTML=data.results.map(item=>`<article class="tmdb-result">
+      <img src="${esc(item.poster||fallbackPoster)}" alt="">
+      <div class="tmdb-result-info"><strong>${esc(item.title)}</strong>
+      <small>${esc(item.year||"سنة غير محددة")} · ★ ${Number(item.rating||0).toFixed(1)}</small>
+      <p>${esc(item.description||"لا يوجد وصف متاح.")}</p>
+      <button class="primary" type="button" data-tmdb-import="${Number(item.tmdb_id)}" data-kind="${esc(item.kind)}">استيراد إلى الموقع</button></div>
+    </article>`).join("");
+    $("[data-tmdb-import]").forEach(button=>button.addEventListener("click",async()=>{
+      button.disabled=true;button.textContent="جاري الاستيراد...";
+      try{
+        const imported=await api("/api/admin/tmdb/import",{method:"POST",body:JSON.stringify({tmdb_id:Number(button.dataset.tmdbImport),kind:button.dataset.kind})});
+        toast("تم استيراد "+imported.title+" بنجاح");
+        button.textContent="تم الاستيراد";
+        await loadAdminList();await loadTitles();await loadCategories();
+      }catch(error){button.disabled=false;button.textContent="استيراد إلى الموقع";$("#tmdbError").textContent=error.message}
+    }));
+  }catch(error){results.innerHTML="";$("#tmdbError").textContent=error.message}
+}
+$("#tmdbSearchForm").addEventListener("submit",searchTMDB);
+
 async function openAdmin(){
   if(!currentUser||currentUser.role!=="admin"){toast("هذه الخاصية للمدير فقط.");return}
-  showModal("adminModal");$("#titleForm").reset();$("#titleForm [name=id]").value="";editingId=null;await loadAdminList();
+  showModal("adminModal");$("#titleForm").reset();$("#titleForm [name=id]").value="";$("#tmdbQuery").value="";$("#tmdbResults").innerHTML="";$("#tmdbError").textContent="";editingId=null;await loadAdminList();
 }
 async function loadAdminList(){
   try{const {titles}=await api("/api/admin/titles");$("#adminList").innerHTML=titles.map(t=>`<div class="admin-row"><span>${esc(t.title)} <small>(${t.kind==="movie"?"فيلم":"مسلسل"})</small></span><span><button data-edit="${t.id}">تعديل</button> <button class="delete" data-delete="${t.id}">حذف</button></span></div>`).join("");
