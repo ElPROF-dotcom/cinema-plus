@@ -230,3 +230,12 @@
 .credit-person small{color:#8f9bad}
 .credit-empty{color:#7f8998}
 @media(max-width:600px){.credit-row{grid-template-columns:1fr;gap:7px}}
+
+
+/* صور طاقم العمل */
+.credit-person{display:inline-flex;align-items:center;gap:9px;margin:5px 8px 5px 0;vertical-align:middle}
+.credit-avatar{width:42px;height:52px;object-fit:cover;border-radius:7px;background:var(--panel2);flex:none}
+.credit-person-info{display:inline-flex;flex-direction:column;gap:2px}
+.credit-person small{display:block;color:var(--muted);font-size:.78em}
+.credits-refresh-tools{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:12px}
+.credits-refresh-tools p{margin:8px 0 0}
