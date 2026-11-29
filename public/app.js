@@ -37,10 +37,27 @@ async function loadTitles(){
 async function openDetail(id){
   try{
     const {title:t}=await api("/api/titles/"+id);
+    const people=(items,extra="")=>(Array.isArray(items)&&items.length)?items.map(p=>{
+      const name=typeof p==="string"?p:p.name;
+      const role=typeof p==="string"?"":p.character;
+      return `<span class="credit-person">${esc(name)}${role?` <small>— ${esc(role)}</small>`:""}</span>`;
+    }).join(""):"<span class=\"credit-empty\">غير متوفر حاليًا</span>";
+    const credit=(label,items)=>`<div class="credit-row"><strong>${label}</strong><div>${people(items)}</div></div>`;
+    const seriesInfo=t.kind==="series"?`<div class="detail-meta">المواسم: ${esc(t.seasons_count||"—")} · الحلقات: ${esc(t.episodes_count||"—")}</div>`:"";
+    const runtime=t.runtime?`<span>${esc(t.runtime)} دقيقة</span>`:"";
+    const companies=Array.isArray(t.production_companies)?t.production_companies:[];
     $("#detailContent").innerHTML=`<div class="detail-cover" style="background-image:url('${esc(t.backdrop||t.poster||fallbackPoster)}')"></div>
     <div class="detail-body"><span class="eyebrow">${t.kind==="movie"?"فيلم":"مسلسل"} · CINEMA PLUS</span><h2>${esc(t.title)}</h2>
-    <div class="detail-meta">★ ${Number(t.rating||0).toFixed(1)} &nbsp; | &nbsp; ${esc(t.year||"")} &nbsp; | &nbsp; ${esc(t.country||"")} &nbsp; | &nbsp; ${esc(t.category||"")}</div>
-    <p>${esc(t.description||"لا يوجد وصف متاح حاليًا.")}</p><div class="detail-actions">
+    <div class="detail-meta">★ ${Number(t.rating||0).toFixed(1)} &nbsp; | &nbsp; ${esc(t.year||"")} &nbsp; | &nbsp; ${esc(t.country||"")} &nbsp; | &nbsp; ${esc(t.category||"")} ${runtime}</div>
+    ${seriesInfo}<p>${esc(t.description||"لا يوجد وصف متاح حاليًا.")}</p>
+    <section class="credits-panel"><h3>طاقم العمل والتفاصيل</h3>
+      ${credit("أبطال العمل",t.cast_members)}
+      ${credit("الإخراج",t.directors)}
+      ${credit("التأليف والسيناريو",t.writers)}
+      ${credit("الإنتاج",t.producers)}
+      ${credit("شركات الإنتاج",companies)}
+    </section>
+    <div class="detail-actions">
     ${t.watch_url?`<a class="primary" target="_blank" rel="noopener noreferrer" href="${esc(t.watch_url)}">▶ مشاهدة عبر المصدر المرخص</a>`:""}
     ${t.download_url?`<a class="outline" target="_blank" rel="noopener noreferrer" href="${esc(t.download_url)}">↓ رابط التحميل المصرح</a>`:""}
     <button class="outline" id="detailFav">♡ أضف إلى قائمتي</button></div></div>`;
