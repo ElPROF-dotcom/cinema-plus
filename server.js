@@ -13,6 +13,7 @@ const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const JWT_SECRET = process.env.JWT_SECRET;
 const DATABASE_URL = process.env.DATABASE_URL;
+const TMDB_ACCESS_TOKEN = process.env.TMDB_ACCESS_TOKEN;
 
 if (!JWT_SECRET || JWT_SECRET.length < 32) {
   console.error("Set JWT_SECRET to a random secret of at least 32 characters in .env");
@@ -63,6 +64,7 @@ async function initializeDatabase() {
       status TEXT NOT NULL DEFAULT 'published',
       watch_url TEXT DEFAULT '',
       download_url TEXT DEFAULT '',
+      tmdb_id BIGINT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -91,6 +93,12 @@ async function initializeDatabase() {
 
     CREATE INDEX IF NOT EXISTS idx_history_user_watched
       ON watch_history(user_id, watched_at DESC);
+  `);
+
+  await pool.query(`
+    ALTER TABLE titles ADD COLUMN IF NOT EXISTS tmdb_id BIGINT;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_titles_tmdb_unique
+      ON titles(tmdb_id, kind) WHERE tmdb_id IS NOT NULL;
   `);
 
   const { rows } = await pool.query(
@@ -596,6 +604,106 @@ app.get("/api/admin/titles", auth, admin, asyncRoute(async (req, res) => {
   );
 
   res.json({ titles: result.rows });
+}));
+
+
+// TMDB: طلب آمن من الخادم باستخدام Read Access Token
+async function tmdbRequest(endpoint) {
+  if (!TMDB_ACCESS_TOKEN) {
+    const error = new Error("أضف TMDB_ACCESS_TOKEN في إعدادات Vercel أولاً.");
+    error.status = 503;
+    throw error;
+  }
+
+  const response = await fetch(`https://api.themoviedb.org/3/${endpoint}`, {
+    headers: {
+      Authorization: `Bearer ${TMDB_ACCESS_TOKEN}`,
+      accept: "application/json"
+    }
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.status_message || "تعذر الاتصال بخدمة TMDB.");
+    error.status = response.status === 401 ? 502 : 502;
+    throw error;
+  }
+  return data;
+}
+
+// البحث عن فيلم أو مسلسل من داخل لوحة الأدمن
+app.get("/api/admin/tmdb/search", auth, admin, asyncRoute(async (req, res) => {
+  const query = String(req.query.q || "").trim();
+  const kind = String(req.query.kind || "movie");
+  if (query.length < 2 || !["movie", "series"].includes(kind)) {
+    return res.status(400).json({ error: "اكتب اسمًا من حرفين على الأقل واختر نوع المحتوى." });
+  }
+
+  const endpoint = kind === "movie" ? "search/movie" : "search/tv";
+  const data = await tmdbRequest(`${endpoint}?query=${encodeURIComponent(query)}&language=ar-SA&page=1&include_adult=false`);
+  res.json({
+    results: (data.results || []).slice(0, 10).map(item => ({
+      tmdb_id: item.id,
+      title: item.title || item.name || "",
+      original_title: item.original_title || item.original_name || "",
+      year: (item.release_date || item.first_air_date || "").slice(0, 4),
+      rating: item.vote_average || 0,
+      description: item.overview || "",
+      poster: item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : "",
+      kind
+    }))
+  });
+}));
+
+// استيراد بيانات العمل المختار إلى مكتبة CINEMA PLUS
+app.post("/api/admin/tmdb/import", auth, admin, asyncRoute(async (req, res) => {
+  const tmdbId = Number(req.body?.tmdb_id);
+  const kind = String(req.body?.kind || "");
+  if (!Number.isSafeInteger(tmdbId) || tmdbId < 1 || !["movie", "series"].includes(kind)) {
+    return res.status(400).json({ error: "بيانات العمل غير صحيحة." });
+  }
+
+  const duplicate = await pool.query(
+    "SELECT id FROM titles WHERE tmdb_id = $1 AND kind = $2",
+    [tmdbId, kind]
+  );
+  if (duplicate.rowCount) {
+    return res.status(409).json({ error: "هذا العمل موجود بالفعل في مكتبتك." });
+  }
+
+  const endpoint = kind === "movie" ? `movie/${tmdbId}` : `tv/${tmdbId}`;
+  const detail = await tmdbRequest(`${endpoint}?language=ar-SA`);
+  const title = detail.title || detail.name || "";
+  if (!title) return res.status(404).json({ error: "لم يتم العثور على بيانات العمل." });
+
+  const releaseDate = detail.release_date || detail.first_air_date || "";
+  const country = detail.production_countries?.[0]?.name || detail.origin_country?.[0] || "";
+  const category = (detail.genres || []).map(genre => genre.name).filter(Boolean).join("، ") || "أخرى";
+  const poster = detail.poster_path ? `https://image.tmdb.org/t/p/w500${detail.poster_path}` : "";
+  const backdrop = detail.backdrop_path ? `https://image.tmdb.org/t/p/w1280${detail.backdrop_path}` : "";
+
+  const inserted = await pool.query(
+    `INSERT INTO titles
+      (title, original_title, kind, category, country, year, description,
+       poster, backdrop, rating, featured, tmdb_id)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,FALSE,$11)
+     RETURNING id`,
+    [
+      title,
+      detail.original_title || detail.original_name || title,
+      kind,
+      category,
+      country,
+      Number(releaseDate.slice(0, 4)) || null,
+      detail.overview || "",
+      poster,
+      backdrop,
+      Math.max(0, Math.min(10, Number(detail.vote_average) || 0)),
+      tmdbId
+    ]
+  );
+
+  res.status(201).json({ ok: true, id: inserted.rows[0].id, title });
 }));
 
 // لوحة المدير: إضافة فيلم أو مسلسل
