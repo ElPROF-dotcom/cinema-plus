@@ -655,21 +655,37 @@ app.get("/api/admin/tmdb/search", auth, admin, asyncRoute(async (req, res) => {
   });
 }));
 
-// استيراد جماعي من قوائم TMDB (20 عملاً في كل صفحة)
+// استيراد جماعي مصنّف حسب بلد الإنتاج (20 عملاً في كل صفحة)
 app.post("/api/admin/tmdb/import-page", auth, admin, asyncRoute(async (req, res) => {
   const kind = String(req.body?.kind || "movie");
   const list = String(req.body?.list || "popular");
+  const region = String(req.body?.region || "all");
   const page = Number(req.body?.page || 1);
   const allowedLists = kind === "movie"
     ? ["popular", "top_rated", "now_playing", "upcoming"]
     : ["popular", "top_rated", "on_the_air", "airing_today"];
-  if (!["movie", "series"].includes(kind) || !allowedLists.includes(list) ||
+  if (!["movie", "series"].includes(kind) ||
+      !["all", "egypt", "foreign"].includes(region) ||
+      !allowedLists.includes(list) ||
+      (region !== "all" && !["popular", "top_rated"].includes(list)) ||
       !Number.isInteger(page) || page < 1 || page > 500) {
     return res.status(400).json({ error: "اختيارات الاستيراد غير صحيحة." });
   }
 
   const endpointKind = kind === "movie" ? "movie" : "tv";
-  const data = await tmdbRequest(`${endpointKind}/${list}?language=ar-SA&page=${page}&include_adult=false`);
+  let endpoint;
+  if (region === "all") {
+    endpoint = `${endpointKind}/${list}?language=ar-SA&page=${page}&include_adult=false`;
+  } else {
+    const sort = list === "top_rated" ? "vote_average.desc" : "popularity.desc";
+    const countryFilter = region === "egypt"
+      ? "EG"
+      : "US|GB|CA|AU|NZ|FR|DE|IT|ES|IN|JP|KR|TR|BR|MX|CN|HK|TH|ID|PL|SE|NO|DK|NL|BE|CH|AT|IE|ZA|NG|AR|CL|CO|PT|GR|SA|AE|MA|TN|LB|SY|IQ|JO";
+    const minimumVotes = list === "top_rated" ? "&vote_count.gte=50" : "";
+    endpoint = `discover/${endpointKind}?language=ar-SA&page=${page}&include_adult=false&sort_by=${sort}&with_origin_country=${encodeURIComponent(countryFilter)}${minimumVotes}`;
+  }
+
+  const data = await tmdbRequest(endpoint);
   let imported = 0;
   let skipped = 0;
   for (const item of (data.results || [])) {
@@ -678,14 +694,15 @@ app.post("/api/admin/tmdb/import-page", auth, admin, asyncRoute(async (req, res)
     const releaseDate = item.release_date || item.first_air_date || "";
     const poster = item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : "";
     const backdrop = item.backdrop_path ? `https://image.tmdb.org/t/p/w1280${item.backdrop_path}` : "";
+    const country = region === "egypt" ? "مصر" : region === "foreign" ? "أجنبي" : (item.origin_country || []).join("، ");
     const result = await pool.query(
       `INSERT INTO titles
         (title, original_title, kind, category, country, year, description,
          poster, backdrop, rating, featured, tmdb_id)
-       VALUES ($1,$2,$3,'أخرى','',$4,$5,$6,$7,$8,FALSE,$9)
+       VALUES ($1,$2,$3,'أخرى',$4,$5,$6,$7,$8,$9,FALSE,$10)
        ON CONFLICT (tmdb_id, kind) WHERE tmdb_id IS NOT NULL DO NOTHING
        RETURNING id`,
-      [title, item.original_title || item.original_name || title, kind,
+      [title, item.original_title || item.original_name || title, kind, country,
        Number(releaseDate.slice(0, 4)) || null, item.overview || "",
        poster, backdrop, Math.max(0, Math.min(10, Number(item.vote_average) || 0)),
        item.id]
