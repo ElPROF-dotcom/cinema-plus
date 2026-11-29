@@ -34,59 +34,8 @@ async function loadTitles(){
     $$("[data-fav]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();toggleFavorite(b.dataset.fav,b)}));
   }catch(e){$("#grid").innerHTML=`<p class="empty">${esc(e.message)}</p>`}
 }
-async function openDetail(id){
-  try{
-    const {title:t}=await api("/api/titles/"+id);
-    const people = items => {
-      if(!Array.isArray(items) || !items.length) return '<span class="credit-empty">غير متوفر حاليًا</span>';
-      return items.map(person => {
-        const name = typeof person === "string" ? person : (person.name || "");
-        const role = typeof person === "string" ? "" : (person.character || "");
-        const profile = typeof person === "string" ? "" : (person.profile || "");
-        const avatar = profile
-          ? '<img class="credit-avatar" loading="lazy" src="' + esc(profile) + '" alt="" onerror="this.style.display=\'none\'">'
-          : "";
-        const roleText = role ? " <small>— " + esc(role) + "</small>" : "";
-        return '<span class="credit-person">' + avatar +
-          '<span class="credit-person-info">' + esc(name) + roleText +
-          '</span></span>';
-      }).join("");
-    };
-    const credit = (label,items) =>
-      '<div class="credit-row"><strong>' + label + '</strong><div>' +
-      people(items) + '</div></div>';
-    const seriesInfo = t.kind === "series"
-      ? '<div class="detail-meta">المواسم: ' + esc(t.seasons_count || "—") +
-        ' · الحلقات: ' + esc(t.episodes_count || "—") + '</div>'
-      : "";
-    const runtime = t.runtime ? '<span>' + esc(t.runtime) + ' دقيقة</span>' : "";
-    const companies = Array.isArray(t.production_companies) ? t.production_companies : [];
-    $("#detailContent").innerHTML =
-      '<div class="detail-cover" style="background-image:url(\'' +
-      esc(t.backdrop || t.poster || fallbackPoster) + '\')"></div>' +
-      '<div class="detail-body"><span class="eyebrow">' +
-      (t.kind === "movie" ? "فيلم" : "مسلسل") + ' · CINEMA PLUS</span><h2>' +
-      esc(t.title) + '</h2><div class="detail-meta">★ ' +
-      Number(t.rating || 0).toFixed(1) + ' &nbsp; | &nbsp; ' +
-      esc(t.year || "") + ' &nbsp; | &nbsp; ' + esc(t.country || "") +
-      ' &nbsp; | &nbsp; ' + esc(t.category || "") + ' ' + runtime +
-      '</div>' + seriesInfo + '<p>' +
-      esc(t.description || "لا يوجد وصف متاح حاليًا.") +
-      '</p><section class="credits-panel"><h3>طاقم العمل والتفاصيل</h3>' +
-      credit("أبطال العمل",t.cast_members) +
-      credit("الإخراج",t.directors) +
-      credit("التأليف والسيناريو",t.writers) +
-      credit("الإنتاج",t.producers) +
-      credit("شركات الإنتاج",companies) +
-      '</section><div class="detail-actions">' +
-      (t.watch_url ? '<a class="primary" target="_blank" rel="noopener noreferrer" href="' + esc(t.watch_url) + '">▶ مشاهدة عبر المصدر المرخص</a>' : "") +
-      (t.download_url ? '<a class="outline" target="_blank" rel="noopener noreferrer" href="' + esc(t.download_url) + '">↓ رابط التحميل المصرح</a>' : "") +
-      '<button class="outline" id="detailFav">♡ أضف إلى قائمتي</button></div></div>';
-    $("#detailFav").onclick=()=>toggleFavorite(id,$("#detailFav"));
-    showModal("detailModal");
-    if(token) api("/api/history/"+id,{method:"POST"}).catch(()=>{});
-  }catch(e){toast(e.message)}
-}
+function openDetail(id){ window.location.href = "/movie/" + encodeURIComponent(id); }
+
 async function toggleFavorite(id,button){
   if(!token){toast("سجّل الدخول لاستخدام قائمتك.");openAuth();return}
   try{const {favorite}=await api("/api/favorites/"+id,{method:"POST"});if(button)button.classList.toggle("on",favorite);toast(favorite?"تمت الإضافة إلى قائمتك":"تم الحذف من قائمتك")}catch(e){toast(e.message)}
@@ -245,7 +194,7 @@ async function loadAdminList(){
 }
 function editTitle(t){
   const f=$("#titleForm");editingId=t.id;
-  for(const [k,v] of Object.entries(t)){const el=f.elements[k];if(el){if(el.type==="checkbox")el.checked=!!v;else el.value=v??""}}
+  for(const [k,v] of Object.entries(t)){const el=f.elements[k];if(el){if(el.type==="checkbox")el.checked=!!v;else if(k==="watch_servers"||k==="download_servers")el.value=(Array.isArray(v)?v:[]).map(x=>(x.name||"سيرفر")+" | "+(x.url||"")).join("\n");else el.value=v??""}}
   f.scrollIntoView({behavior:"smooth",block:"start"});
 }
 $("#titleForm").addEventListener("submit",async e=>{
