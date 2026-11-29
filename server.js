@@ -995,10 +995,64 @@ app.delete("/api/admin/titles/:id", auth, admin, asyncRoute(async (req, res) => 
   res.json({ ok: true });
 }));
 
-// صفحات التفاصيل تستخدم نفس واجهة التطبيق؛ app.js يعرض التفاصيل حسب المسار.
-app.get(["/title/:id", "/movie/:id"], (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
-});
+// صفحات تفاصيل مستقلة مع بيانات SEO تُرسل من الخادم حتى تقرأها محركات البحث مباشرة.
+app.get(["/title/:id", "/movie/:id"], asyncRoute(async (req, res) => {
+  const result = await pool.query(
+    "SELECT id, title, original_title, kind, category, year, description, poster, rating, created_at FROM titles WHERE id = $1 AND status = 'published'",
+    [req.params.id]
+  );
+  const title = result.rows[0];
+  if (!title) {
+    return res.status(404).type("text/plain; charset=utf-8").send("المحتوى غير موجود");
+  }
+
+  const siteUrl = "https://cinema-plus-silk.vercel.app";
+  const canonical = siteUrl + "/title/" + encodeURIComponent(title.id);
+  const pageTitle = String(title.title || "CINEMA PLUS").trim() +
+    (title.year ? " (" + title.year + ")" : "") + " | CINEMA PLUS";
+  const description = String(title.description || "").replace(/\\s+/g, " ").trim().slice(0, 300) ||
+    "اكتشف تفاصيل " + (title.kind === "movie" ? "الفيلم" : "المسلسل") + " على CINEMA PLUS.";
+  const imageUrl = /^https?:\\/\\//i.test(title.poster || "") ? title.poster : "";
+  const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": title.kind === "movie" ? "Movie" : "TVSeries",
+    "name": title.title,
+    "alternateName": title.original_title || undefined,
+    "url": canonical,
+    "description": description,
+    "inLanguage": "ar",
+    "image": imageUrl || undefined,
+    "datePublished": title.year ? String(title.year) : undefined,
+    "genre": title.category || undefined
+  };
+  const jsonLd = JSON.stringify(schema, null, 2).replace(/</g, "\\u003c");
+  const headTags = [
+    '<title>' + escapeHtml(pageTitle) + '</title>',
+    '<meta name="description" content="' + escapeHtml(description) + '">',
+    '<link rel="canonical" href="' + escapeHtml(canonical) + '">',
+    '<meta name="robots" content="index,follow,max-image-preview:large">',
+    '<meta property="og:type" content="website">',
+    '<meta property="og:site_name" content="CINEMA PLUS">',
+    '<meta property="og:locale" content="ar_EG">',
+    '<meta property="og:title" content="' + escapeHtml(pageTitle) + '">',
+    '<meta property="og:description" content="' + escapeHtml(description) + '">',
+    '<meta property="og:url" content="' + escapeHtml(canonical) + '">',
+    imageUrl ? '<meta property="og:image" content="' + escapeHtml(imageUrl) + '">' : '',
+    '<meta name="twitter:card" content="' + (imageUrl ? 'summary_large_image' : 'summary') + '">',
+    '<meta name="twitter:title" content="' + escapeHtml(pageTitle) + '">',
+    '<meta name="twitter:description" content="' + escapeHtml(description) + '">',
+    imageUrl ? '<meta name="twitter:image" content="' + escapeHtml(imageUrl) + '">' : '',
+    '<script type="application/ld+json">' + jsonLd + '</script>'
+  ].filter(Boolean).join("\\n  ");
+
+  const html = await require("fs").promises.readFile(
+    path.join(__dirname, "public", "index.html"), "utf8"
+  );
+  res.status(200).type("html").send(html.replace("</head>", "  " + headTags + "\\n</head>"));
+}));
 
 // خريطة الموقع الديناميكية لمحركات البحث
 app.get("/sitemap.xml", asyncRoute(async (req, res) => {
