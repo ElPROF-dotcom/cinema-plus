@@ -64,6 +64,8 @@ async function initializeDatabase() {
       status TEXT NOT NULL DEFAULT 'published',
       watch_url TEXT DEFAULT '',
       download_url TEXT DEFAULT '',
+      watch_servers JSONB NOT NULL DEFAULT '[]'::jsonb,
+      download_servers JSONB NOT NULL DEFAULT '[]'::jsonb,
       tmdb_id BIGINT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
@@ -96,6 +98,8 @@ async function initializeDatabase() {
   `);
 
   await pool.query(`
+    ALTER TABLE titles ADD COLUMN IF NOT EXISTS watch_servers JSONB NOT NULL DEFAULT '[]'::jsonb;
+    ALTER TABLE titles ADD COLUMN IF NOT EXISTS download_servers JSONB NOT NULL DEFAULT '[]'::jsonb;
     ALTER TABLE titles ADD COLUMN IF NOT EXISTS tmdb_id BIGINT;
     ALTER TABLE titles ADD COLUMN IF NOT EXISTS cast_members JSONB NOT NULL DEFAULT '[]'::jsonb;
     ALTER TABLE titles ADD COLUMN IF NOT EXISTS directors JSONB NOT NULL DEFAULT '[]'::jsonb;
@@ -306,11 +310,21 @@ function cleanTitle(body = {}) {
   ];
 
   const out = {};
-
-  for (const field of fields) {
-    out[field] = String(body[field] ?? "").trim();
-  }
-
+  for (const field of fields) out[field] = String(body[field] ?? "").trim();
+  const parseServers = (value, legacy, label) => {
+    const lines = String(value || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    const list = lines.map((line, i) => {
+      const parts = line.split("|");
+      const url = (parts.length > 1 ? parts.slice(1).join("|") : parts[0]).trim();
+      const name = (parts.length > 1 ? parts[0] : "").trim() || (label + " " + (i + 1));
+      if (!validHttpUrl(url)) throw new Error("تأكد من روابط السيرفرات؛ يجب أن تبدأ بـ http أو https.");
+      return { name, url };
+    });
+    if (!list.length && legacy) list.push({ name: label, url: legacy });
+    return list;
+  };
+  out.watch_servers = parseServers(body.watch_servers, out.watch_url, "سيرفر مشاهدة");
+  out.download_servers = parseServers(body.download_servers, out.download_url, "سيرفر تحميل");
   out.year = Number(body.year) || null;
   out.rating = Math.max(0, Math.min(10, Number(body.rating) || 0));
   out.featured = Boolean(body.featured);
@@ -883,8 +897,8 @@ app.post("/api/admin/titles", auth, admin, asyncRoute(async (req, res) => {
     `INSERT INTO titles
     (title, original_title, kind, category, country, year,
      description, poster, backdrop, rating, featured,
-     watch_url, download_url)
-     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+     watch_url, download_url, watch_servers, download_servers)
+     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
      RETURNING id`,
     [
       t.title,
@@ -899,7 +913,9 @@ app.post("/api/admin/titles", auth, admin, asyncRoute(async (req, res) => {
       t.rating,
       t.featured,
       t.watch_url,
-      t.download_url
+      t.download_url,
+      JSON.stringify(t.watch_servers),
+      JSON.stringify(t.download_servers)
     ]
   );
 
@@ -926,8 +942,10 @@ app.put("/api/admin/titles/:id", auth, admin, asyncRoute(async (req, res) => {
       rating=$10,
       featured=$11,
       watch_url=$12,
-      download_url=$13
-     WHERE id=$14
+      download_url=$13,
+      watch_servers=$14::jsonb,
+      download_servers=$15::jsonb
+     WHERE id=$16
      RETURNING id`,
     [
       t.title,
@@ -943,6 +961,8 @@ app.put("/api/admin/titles/:id", auth, admin, asyncRoute(async (req, res) => {
       t.featured,
       t.watch_url,
       t.download_url,
+      JSON.stringify(t.watch_servers),
+      JSON.stringify(t.download_servers),
       req.params.id
     ]
   );
@@ -979,9 +999,8 @@ app.get("/title/:id", (req, res) => {
 
 // الصفحة الرئيسية
 app.get("*", (req, res) => {
-  res.sendFile(
-    path.join(__dirname, "public", "index.html")
-  );
+  if (/^\/movie\/\d+\/?$/.test(req.path)) return res.sendFile(path.join(__dirname, "public", "movie.html"));
+  res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
 // معالجة الأخطاء
