@@ -54,7 +54,18 @@
   <form id="authForm"><div id="nameField" class="field hidden"><label>الاسم</label><input name="name" autocomplete="name"></div><div class="field"><label>البريد الإلكتروني</label><input name="email" type="email" required autocomplete="email"></div><div class="field"><label>كلمة المرور</label><input name="password" type="password" minlength="8" required autocomplete="current-password"></div><button class="primary full" id="authSubmit">تسجيل الدخول</button></form>
   <p class="switch-auth" id="switchAuth">ليس لديك حساب؟ <button>إنشاء حساب</button></p><p class="form-error" id="authError"></p>
 </div></div>
-<div class="modal hidden" id="adminModal"><div class="modal-backdrop" data-close></div><div class="modal-box admin-box"><button class="close" data-close>×</button><h2>لوحة التحكم</h2><p class="sub">إدارة الأفلام والمسلسلات وروابط المحتوى المرخص.</p><form id="titleForm" class="admin-form">
+<div class="modal hidden" id="adminModal"><div class="modal-backdrop" data-close></div><div class="modal-box admin-box"><button class="close" data-close>×</button><h2>لوحة التحكم</h2><p class="sub">إدارة الأفلام والمسلسلات وروابط المحتوى المرخص.</p><section class="tmdb-import">
+  <h3>استيراد من TMDB</h3>
+  <p class="sub">ابحث عن فيلم أو مسلسل، ثم استورده إلى مكتبة الموقع.</p>
+  <form id="tmdbSearchForm" class="tmdb-search">
+    <select id="tmdbKind"><option value="movie">فيلم</option><option value="series">مسلسل</option></select>
+    <input id="tmdbQuery" type="search" minlength="2" placeholder="اكتب اسم الفيلم أو المسلسل..." required>
+    <button class="primary" type="submit">بحث في TMDB</button>
+  </form>
+  <div id="tmdbResults" class="tmdb-results" aria-live="polite"></div>
+  <p id="tmdbError" class="form-error"></p>
+</section>
+<form id="titleForm" class="admin-form">
   <input type="hidden" name="id"><div class="field"><label>اسم العمل *</label><input name="title" required></div><div class="field"><label>الاسم الأصلي</label><input name="original_title"></div>
   <div class="field"><label>النوع *</label><select name="kind"><option value="movie">فيلم</option><option value="series">مسلسل</option></select></div><div class="field"><label>التصنيف</label><input name="category" placeholder="دراما، أكشن..."></div>
   <div class="field"><label>الدولة</label><input name="country"></div><div class="field"><label>السنة</label><input name="year" type="number" min="1900" max="2100"></div>
