@@ -512,19 +512,19 @@ async function fetchTitleCredits(title) {
     };
   }).filter(person => person.name);
 
+  const jobsFor = person => person.job ? [person.job] : (person.jobs || []).map(item => item.job).filter(Boolean);
   const directors = crewSource
-    .filter(person => person.job === "Director" || person.job === "Series Director" ||
-      (person.department === "Directing" && person.job === "Director"))
+    .filter(person => jobsFor(person).some(job => ["Director", "Series Director"].includes(job)))
     .map(person => person.name).filter(Boolean);
   if (title.kind === "series" && Array.isArray(detail.created_by)) {
     directors.push(...detail.created_by.map(person => person.name).filter(Boolean));
   }
 
   const writers = crewSource
-    .filter(person => ["Writer", "Screenplay", "Story", "Teleplay", "Creator"].includes(person.job))
+    .filter(person => jobsFor(person).some(job => ["Writer", "Screenplay", "Story", "Teleplay", "Creator"].includes(job)))
     .map(person => person.name).filter(Boolean);
   const producers = crewSource
-    .filter(person => ["Producer", "Executive Producer", "Co-Producer"].includes(person.job))
+    .filter(person => jobsFor(person).some(job => ["Producer", "Executive Producer", "Co-Producer"].includes(job)))
     .map(person => person.name).filter(Boolean);
   const companies = (detail.production_companies || []).map(company => company.name).filter(Boolean);
 
