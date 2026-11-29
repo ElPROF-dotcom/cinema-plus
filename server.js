@@ -97,6 +97,15 @@ async function initializeDatabase() {
 
   await pool.query(`
     ALTER TABLE titles ADD COLUMN IF NOT EXISTS tmdb_id BIGINT;
+    ALTER TABLE titles ADD COLUMN IF NOT EXISTS cast_members JSONB NOT NULL DEFAULT '[]'::jsonb;
+    ALTER TABLE titles ADD COLUMN IF NOT EXISTS directors JSONB NOT NULL DEFAULT '[]'::jsonb;
+    ALTER TABLE titles ADD COLUMN IF NOT EXISTS writers JSONB NOT NULL DEFAULT '[]'::jsonb;
+    ALTER TABLE titles ADD COLUMN IF NOT EXISTS producers JSONB NOT NULL DEFAULT '[]'::jsonb;
+    ALTER TABLE titles ADD COLUMN IF NOT EXISTS production_companies JSONB NOT NULL DEFAULT '[]'::jsonb;
+    ALTER TABLE titles ADD COLUMN IF NOT EXISTS runtime INTEGER;
+    ALTER TABLE titles ADD COLUMN IF NOT EXISTS seasons_count INTEGER;
+    ALTER TABLE titles ADD COLUMN IF NOT EXISTS episodes_count INTEGER;
+    ALTER TABLE titles ADD COLUMN IF NOT EXISTS metadata_updated_at TIMESTAMPTZ;
     CREATE UNIQUE INDEX IF NOT EXISTS idx_titles_tmdb_unique
       ON titles(tmdb_id, kind) WHERE tmdb_id IS NOT NULL;
   `);
@@ -475,7 +484,7 @@ app.get("/api/titles", asyncRoute(async (req, res) => {
   res.json({ titles: result.rows });
 }));
 
-// تفاصيل فيلم أو مسلسل
+// تفاصيل فيلم أو مسلسل مع بيانات طاقم العمل من TMDB عند أول فتح
 app.get("/api/titles/:id", asyncRoute(async (req, res) => {
   const result = await pool.query(
     "SELECT * FROM titles WHERE id = $1 AND status = 'published'",
@@ -483,12 +492,44 @@ app.get("/api/titles/:id", asyncRoute(async (req, res) => {
   );
 
   if (!result.rows[0]) {
-    return res.status(404).json({
-      error: "المحتوى غير موجود."
-    });
+    return res.status(404).json({ error: "المحتوى غير موجود." });
   }
 
-  res.json({ title: result.rows[0] });
+  let title = result.rows[0];
+  if (title.tmdb_id && !title.metadata_updated_at && TMDB_ACCESS_TOKEN) {
+    try {
+      const endpoint = title.kind === "movie" ? `movie/${title.tmdb_id}` : `tv/${title.tmdb_id}`;
+      const detail = await tmdbRequest(`${endpoint}?language=ar-SA&append_to_response=credits`);
+      const credits = detail.credits || {};
+      const cast = (credits.cast || []).slice(0, 15).map(person => ({
+        name: person.name, character: person.character || "", profile: person.profile_path ? `https://image.tmdb.org/t/p/w185${person.profile_path}` : ""
+      }));
+      const crew = credits.crew || [];
+      const directors = crew.filter(p => p.job === "Director" || p.department === "Directing" && p.job === "Series Director").map(p => p.name).filter(Boolean).slice(0, 5);
+      if (title.kind === "series" && Array.isArray(detail.created_by)) {
+        directors.push(...detail.created_by.map(p => p.name).filter(Boolean));
+      }
+      const writers = crew.filter(p => ["Writer", "Screenplay", "Story", "Teleplay"].includes(p.job)).map(p => p.name).filter(Boolean).slice(0, 10);
+      const producers = crew.filter(p => ["Producer", "Executive Producer", "Co-Producer"].includes(p.job)).map(p => p.name).filter(Boolean).slice(0, 10);
+      const companies = (detail.production_companies || []).map(company => company.name).filter(Boolean);
+      const runtime = title.kind === "movie" ? (detail.runtime || null) : (detail.episode_run_time?.[0] || null);
+      const seasons = title.kind === "series" ? (detail.number_of_seasons || null) : null;
+      const episodes = title.kind === "series" ? (detail.number_of_episodes || null) : null;
+      const updated = await pool.query(
+        `UPDATE titles SET cast_members=$1::jsonb, directors=$2::jsonb, writers=$3::jsonb,
+          producers=$4::jsonb, production_companies=$5::jsonb, runtime=$6,
+          seasons_count=$7, episodes_count=$8, metadata_updated_at=CURRENT_TIMESTAMP
+         WHERE id=$9 RETURNING *`,
+        [JSON.stringify(cast), JSON.stringify([...new Set(directors)]), JSON.stringify([...new Set(writers)]),
+         JSON.stringify([...new Set(producers)]), JSON.stringify(companies), runtime, seasons, episodes, title.id]
+      );
+      title = updated.rows[0];
+    } catch (error) {
+      console.error("TMDB credits lookup failed:", error.message);
+    }
+  }
+
+  res.json({ title });
 }));
 
 // التصنيفات
