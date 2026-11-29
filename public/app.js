@@ -34,7 +34,33 @@ async function loadTitles(){
     $$("[data-fav]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();toggleFavorite(b.dataset.fav,b)}));
   }catch(e){$("#grid").innerHTML=`<p class="empty">${esc(e.message)}</p>`}
 }
-function openDetail(id){ window.location.href = "/title/" + encodeURIComponent(id); }
+function openDetail(id){window.location.href="/title/"+encodeURIComponent(id);}
+async function renderStandaloneDetail(id){
+ document.body.classList.add("standalone-title-page");
+ const host=$("#standaloneDetail");host.classList.remove("hidden");host.innerHTML='<div class="loading">جاري تحميل تفاصيل العمل...</div>';
+ try{
+  const data=await api("/api/titles/"+encodeURIComponent(id)),t=data.title;document.title=esc(t.title)+" | CINEMA PLUS";
+  const people=items=>{if(!Array.isArray(items)||!items.length)return '<span class="credit-empty">غير متوفر حاليًا</span>';return items.map(person=>{
+   const name=typeof person==="string"?person:(person.name||""),role=typeof person==="string"?"":(person.character||""),profile=typeof person==="string"?"":(person.profile||"");
+   const image=profile?'<img class="credit-avatar" loading="lazy" src="'+esc(profile)+'" alt="">':"";
+   return '<span class="credit-person">'+image+'<span class="credit-person-info">'+esc(name)+(role?' <small>— '+esc(role)+'</small>':"")+'</span></span>';
+  }).join("");};
+  const credit=(label,items)=>'<div class="credit-row"><strong>'+label+'</strong><div>'+people(items)+'</div></div>';
+  const servers=(items,legacy,label)=>{let list=Array.isArray(items)?items.slice():[];if(!list.length&&legacy)list.push({name:label,url:legacy});if(!list.length)return '<p class="server-empty">لا يوجد '+label+' مضاف حاليًا.</p>';return list.map((item,index)=>{const name=typeof item==="string"?label+" "+(index+1):(item.name||label+" "+(index+1));const url=typeof item==="string"?item:(item.url||"");if(!(url.startsWith("https://")||url.startsWith("http://")))return "";return '<a class="primary server-link" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(name)+' <span>↗</span></a>';}).join("")||'<p class="server-empty">لا توجد روابط صالحة حاليًا.</p>';};
+  const companies=Array.isArray(t.production_companies)?t.production_companies:[],poster=esc(t.poster||fallbackPoster),backdrop=esc(t.backdrop||t.poster||fallbackPoster);
+  const stats=(t.runtime?'<span>المدة: '+esc(t.runtime)+' دقيقة</span>':"")+(t.seasons_count?'<span>المواسم: '+esc(t.seasons_count)+'</span>':"")+(t.episodes_count?'<span>الحلقات: '+esc(t.episodes_count)+'</span>':"");
+  host.innerHTML='<a class="detail-back" href="/#catalog">← العودة للمكتبة</a>'+
+   '<section class="standalone-hero" style="background-image:linear-gradient(90deg,#090b10 5%,#090b10e8 48%,#090b1060),url(&quot;'+backdrop+'&quot;)">'+
+   '<div class="standalone-hero-inner"><img class="standalone-poster" src="'+poster+'" alt="'+esc(t.title)+'"><div class="standalone-heading">'+
+   '<span class="eyebrow">'+(t.kind==="movie"?"فيلم":"مسلسل")+' · CINEMA PLUS</span><h1>'+esc(t.title)+'</h1><p class="original-title">'+esc(t.original_title||"")+'</p>'+
+   '<div class="standalone-meta"><span class="score">★ '+Number(t.rating||0).toFixed(1)+' / 10</span><span>'+esc(t.year||"—")+'</span><span>'+esc(t.country||"")+'</span><span>'+esc(t.category||"")+'</span></div>'+
+   '<div class="standalone-stats">'+stats+'</div><p class="standalone-overview">'+esc(t.description||"لا يوجد وصف متاح حاليًا.")+'</p><button class="primary" id="detailFav">♡ أضف إلى قائمتي</button></div></div></section>'+
+   '<div class="standalone-content"><section class="credits-panel"><h2>طاقم العمل</h2>'+credit("أبطال العمل",t.cast_members)+credit("الإخراج",t.directors)+credit("التأليف والسيناريو",t.writers)+credit("الإنتاج",t.producers)+credit("شركات الإنتاج",companies)+'</section>'+
+   '<div class="server-panels"><section class="watch-panel"><h2>سيرفرات المشاهدة</h2><div class="watch-server-list">'+servers(t.watch_servers,t.watch_url,"سيرفر مشاهدة")+'</div></section>'+
+   '<section class="watch-panel"><h2>سيرفرات التحميل</h2><div class="watch-server-list">'+servers(t.download_servers,t.download_url,"سيرفر تحميل")+'</div></section></div></div>';
+  $("#detailFav").onclick=()=>toggleFavorite(id,$("#detailFav"));if(token)api("/api/history/"+id,{method:"POST"}).catch(()=>{});
+ }catch(error){host.innerHTML='<div class="empty"><h2>تعذر تحميل العمل</h2><p>'+esc(error.message)+'</p><a class="primary" href="/#catalog">العودة للمكتبة</a></div>';}
+}
 
 async function toggleFavorite(id,button){
   if(!token){toast("سجّل الدخول لاستخدام قائمتك.");openAuth();return}
@@ -207,4 +233,4 @@ $("#search").addEventListener("input",()=>loadTitles());$("#category").addEventL
 $$("[data-kind]").forEach(a=>a.addEventListener("click",()=>{activeKind=a.dataset.kind;$$("[data-kind]").forEach(x=>x.classList.toggle("active",x===a));$$(".chip").forEach(x=>x.classList.toggle("selected",x.dataset.filter===activeKind));loadTitles()}));
 $$(".chip").forEach(b=>b.addEventListener("click",()=>{activeKind=b.dataset.filter;$$(".chip").forEach(x=>x.classList.toggle("selected",x===b));loadTitles()}));
 $("#yearNow").textContent=new Date().getFullYear();
-(async()=>{await initUser();await loadCategories();await loadTitles()})();
+(async()=>{await initUser();const parts=location.pathname.split("/").filter(Boolean);const id=parts.length===2&&["title","movie"].includes(parts[0])?Number(parts[1]):0;if(Number.isSafeInteger(id)&&id>0){await renderStandaloneDetail(id);return;}await loadCategories();await loadTitles();})();
