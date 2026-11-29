@@ -655,6 +655,48 @@ app.get("/api/admin/tmdb/search", auth, admin, asyncRoute(async (req, res) => {
   });
 }));
 
+// استيراد جماعي من قوائم TMDB (20 عملاً في كل صفحة)
+app.post("/api/admin/tmdb/import-page", auth, admin, asyncRoute(async (req, res) => {
+  const kind = String(req.body?.kind || "movie");
+  const list = String(req.body?.list || "popular");
+  const page = Number(req.body?.page || 1);
+  const allowedLists = kind === "movie"
+    ? ["popular", "top_rated", "now_playing", "upcoming"]
+    : ["popular", "top_rated", "on_the_air", "airing_today"];
+  if (!["movie", "series"].includes(kind) || !allowedLists.includes(list) ||
+      !Number.isInteger(page) || page < 1 || page > 500) {
+    return res.status(400).json({ error: "اختيارات الاستيراد غير صحيحة." });
+  }
+
+  const endpointKind = kind === "movie" ? "movie" : "tv";
+  const data = await tmdbRequest(`${endpointKind}/${list}?language=ar-SA&page=${page}&include_adult=false`);
+  let imported = 0;
+  let skipped = 0;
+  for (const item of (data.results || [])) {
+    const title = item.title || item.name || "";
+    if (!title || !item.id) { skipped++; continue; }
+    const releaseDate = item.release_date || item.first_air_date || "";
+    const poster = item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : "";
+    const backdrop = item.backdrop_path ? `https://image.tmdb.org/t/p/w1280${item.backdrop_path}` : "";
+    const result = await pool.query(
+      `INSERT INTO titles
+        (title, original_title, kind, category, country, year, description,
+         poster, backdrop, rating, featured, tmdb_id)
+       VALUES ($1,$2,$3,'أخرى','',$4,$5,$6,$7,$8,FALSE,$9)
+       ON CONFLICT (tmdb_id, kind) WHERE tmdb_id IS NOT NULL DO NOTHING
+       RETURNING id`,
+      [title, item.original_title || item.original_name || title, kind,
+       Number(releaseDate.slice(0, 4)) || null, item.overview || "",
+       poster, backdrop, Math.max(0, Math.min(10, Number(item.vote_average) || 0)),
+       item.id]
+    );
+    if (result.rowCount) imported++;
+    else skipped++;
+  }
+  res.json({ ok: true, page, total: (data.results || []).length, imported, skipped,
+    total_pages: Math.min(Number(data.total_pages) || 1, 500) });
+}));
+
 // استيراد بيانات العمل المختار إلى مكتبة CINEMA PLUS
 app.post("/api/admin/tmdb/import", auth, admin, asyncRoute(async (req, res) => {
   const tmdbId = Number(req.body?.tmdb_id);
