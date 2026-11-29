@@ -972,6 +972,11 @@ app.delete("/api/admin/titles/:id", auth, admin, asyncRoute(async (req, res) => 
   res.json({ ok: true });
 }));
 
+// صفحة التفاصيل المستقلة لكل فيلم أو مسلسل
+app.get("/title/:id", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "title.html"));
+});
+
 // الصفحة الرئيسية
 app.get("*", (req, res) => {
   res.sendFile(
