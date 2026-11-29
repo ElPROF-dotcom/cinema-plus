@@ -34,7 +34,7 @@ async function loadTitles(){
     $$("[data-fav]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();toggleFavorite(b.dataset.fav,b)}));
   }catch(e){$("#grid").innerHTML=`<p class="empty">${esc(e.message)}</p>`}
 }
-function openDetail(id){ window.location.href = "/movie/" + encodeURIComponent(id); }
+function openDetail(id){ window.location.href = "/title/" + encodeURIComponent(id); }
 
 async function toggleFavorite(id,button){
   if(!token){toast("سجّل الدخول لاستخدام قائمتك.");openAuth();return}
