@@ -115,17 +115,25 @@ $("#tmdbSearchForm").addEventListener("submit",searchTMDB);
 
 function updateBulkLists(){
   const kind=$("#tmdbBulkKind").value;
+  const region=$("#tmdbBulkRegion").value;
   const list=$("#tmdbBulkList");
-  const options=kind==="movie"
-    ? [["popular","الأكثر شعبية"],["top_rated","الأعلى تقييماً"],["now_playing","تعرض حالياً"],["upcoming","قادمة قريباً"]]
-    : [["popular","الأكثر شعبية"],["top_rated","الأعلى تقييماً"],["on_the_air","تعرض حالياً"],["airing_today","تعرض اليوم"]];
+  let options;
+  if(region!=="all"){
+    options=[["popular","الأكثر شعبية"],["top_rated","الأعلى تقييماً"]];
+  }else{
+    options=kind==="movie"
+      ? [["popular","الأكثر شعبية"],["top_rated","الأعلى تقييماً"],["now_playing","تعرض حالياً"],["upcoming","قادمة قريباً"]]
+      : [["popular","الأكثر شعبية"],["top_rated","الأعلى تقييماً"],["on_the_air","تعرض حالياً"],["airing_today","تعرض اليوم"]];
+  }
   list.innerHTML=options.map(([value,label])=>`<option value="${value}">${label}</option>`).join("");
 }
 $("#tmdbBulkKind").addEventListener("change",updateBulkLists);
+$("#tmdbBulkRegion").addEventListener("change",updateBulkLists);
 $("#tmdbBulkStart").addEventListener("click",async()=>{
   const button=$("#tmdbBulkStart");
   const status=$("#tmdbBulkStatus");
   const kind=$("#tmdbBulkKind").value;
+  const region=$("#tmdbBulkRegion").value;
   const list=$("#tmdbBulkList").value;
   const pages=Number($("#tmdbBulkPages").value);
   button.disabled=true;
@@ -136,7 +144,7 @@ $("#tmdbBulkStart").addEventListener("click",async()=>{
       status.textContent=`جاري استيراد الصفحة ${page} من ${pages}...`;
       const result=await api("/api/admin/tmdb/import-page",{
         method:"POST",
-        body:JSON.stringify({kind,list,page})
+        body:JSON.stringify({kind,region,list,page})
       });
       added+=result.imported;
       skipped+=result.skipped;
