@@ -992,14 +992,13 @@ app.delete("/api/admin/titles/:id", auth, admin, asyncRoute(async (req, res) => 
   res.json({ ok: true });
 }));
 
-// صفحة التفاصيل المستقلة لكل فيلم أو مسلسل
-app.get("/title/:id", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "title.html"));
+// صفحات التفاصيل تستخدم نفس واجهة التطبيق؛ app.js يعرض التفاصيل حسب المسار.
+app.get(["/title/:id", "/movie/:id"], (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-// الصفحة الرئيسية
+// الصفحة الرئيسية وباقي المسارات العامة
 app.get("*", (req, res) => {
-  if (/^\/movie\/\d+\/?$/.test(req.path)) return res.sendFile(path.join(__dirname, "public", "movie.html"));
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
