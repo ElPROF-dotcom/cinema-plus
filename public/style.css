@@ -219,3 +219,14 @@
 #tmdbBulkStatus{margin:10px 0 0;line-height:1.8}
 #tmdbBulkStart:disabled{opacity:.6;cursor:wait}
 @media(max-width:700px){.tmdb-bulk-controls{grid-template-columns:1fr}.tmdb-bulk-controls button{grid-column:auto}}
+
+/* Filmography and credits */
+.credits-panel{margin:24px 0;padding:18px;background:#0b1019;border:1px solid var(--line);border-radius:12px}
+.credits-panel h3{color:var(--accent);margin:0 0 14px;font-size:17px}
+.credit-row{display:grid;grid-template-columns:145px 1fr;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:13px}
+.credit-row>strong{color:#e9edf5}
+.credit-row>div{display:flex;flex-wrap:wrap;gap:7px}
+.credit-person{color:#c1cad7;background:#171f2b;border-radius:6px;padding:5px 8px}
+.credit-person small{color:#8f9bad}
+.credit-empty{color:#7f8998}
+@media(max-width:600px){.credit-row{grid-template-columns:1fr;gap:7px}}
