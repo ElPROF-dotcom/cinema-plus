@@ -238,6 +238,9 @@ async function initializeDatabase() {
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
+app.get("/google1ba34f5535f197e2.html", (req, res) => {
+  res.type("text/plain").send("google-site-verification: google1ba34f5535f197e2.html");
+});
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
