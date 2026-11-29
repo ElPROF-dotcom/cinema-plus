@@ -998,7 +998,7 @@ app.delete("/api/admin/titles/:id", auth, admin, asyncRoute(async (req, res) => 
 // صفحات تفاصيل مستقلة مع بيانات SEO تُرسل من الخادم حتى تقرأها محركات البحث مباشرة.
 app.get(["/title/:id", "/movie/:id"], asyncRoute(async (req, res) => {
   const result = await pool.query(
-    "SELECT id, title, original_title, kind, category, year, description, poster, rating, created_at FROM titles WHERE id = $1 AND status = 'published'",
+    "SELECT id, title, original_title, kind, category, year, description, poster FROM titles WHERE id = $1 AND status = 'published'",
     [req.params.id]
   );
   const title = result.rows[0];
@@ -1010,9 +1010,9 @@ app.get(["/title/:id", "/movie/:id"], asyncRoute(async (req, res) => {
   const canonical = siteUrl + "/title/" + encodeURIComponent(title.id);
   const pageTitle = String(title.title || "CINEMA PLUS").trim() +
     (title.year ? " (" + title.year + ")" : "") + " | CINEMA PLUS";
-  const description = String(title.description || "").replace(/\\s+/g, " ").trim().slice(0, 300) ||
+  const description = String(title.description || "").replace(/\s+/g, " ").trim().slice(0, 300) ||
     "اكتشف تفاصيل " + (title.kind === "movie" ? "الفيلم" : "المسلسل") + " على CINEMA PLUS.";
-  const imageUrl = /^https?:\\/\\//i.test(title.poster || "") ? title.poster : "";
+  const imageUrl = /^https?:\/\//i.test(title.poster || "") ? title.poster : "";
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
@@ -1046,12 +1046,12 @@ app.get(["/title/:id", "/movie/:id"], asyncRoute(async (req, res) => {
     '<meta name="twitter:description" content="' + escapeHtml(description) + '">',
     imageUrl ? '<meta name="twitter:image" content="' + escapeHtml(imageUrl) + '">' : '',
     '<script type="application/ld+json">' + jsonLd + '</script>'
-  ].filter(Boolean).join("\\n  ");
+  ].filter(Boolean).join("\n  ");
 
   const html = await require("fs").promises.readFile(
     path.join(__dirname, "public", "index.html"), "utf8"
   );
-  res.status(200).type("html").send(html.replace("</head>", "  " + headTags + "\\n</head>"));
+  res.status(200).type("html").send(html.replace("</head>", "  " + headTags + "\n</head>"));
 }));
 
 // خريطة الموقع الديناميكية لمحركات البحث
