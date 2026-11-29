@@ -84,7 +84,9 @@
   <div class="field"><label>الدولة</label><input name="country"></div><div class="field"><label>السنة</label><input name="year" type="number" min="1900" max="2100"></div>
   <div class="field"><label>التقييم من 10</label><input name="rating" type="number" min="0" max="10" step=".1"></div><div class="field"><label>رابط صورة البوستر</label><input name="poster" type="url"></div>
   <div class="field"><label>رابط صورة الخلفية</label><input name="backdrop" type="url"></div><div class="field"><label>رابط المشاهدة المرخص</label><input name="watch_url" type="url"></div>
-  <div class="field"><label>رابط التحميل المصرح</label><input name="download_url" type="url"></div>
+  <div class="field wide"><label>سيرفرات المشاهدة (سطر لكل سيرفر: الاسم | الرابط)</label><textarea name="watch_servers" rows="3" placeholder="السيرفر الأول | https://..."></textarea></div>
+<div class="field wide"><label>سيرفرات التحميل (سطر لكل سيرفر: الاسم | الرابط)</label><textarea name="download_servers" rows="3" placeholder="تحميل عالي الجودة | https://..."></textarea></div>
+<div class="field"><label>رابط مشاهدة قديم اختياري</label><input name="watch_url" type="url"></div><div class="field"><label>رابط تحميل قديم اختياري</label><input name="download_url" type="url"></div>
   <div class="field wide"><label>الوصف</label><textarea name="description" rows="3"></textarea></div>
   <label class="check wide"><input name="featured" type="checkbox"> عرض في قسم المميز</label><button class="primary full wide">حفظ المحتوى</button>
 </form><h3>المحتوى الحالي</h3><div id="adminList" class="admin-list"></div><p class="form-error" id="adminError"></p></div></div>
