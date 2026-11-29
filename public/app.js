@@ -37,11 +37,12 @@ async function loadTitles(){
 async function openDetail(id){
   try{
     const {title:t}=await api("/api/titles/"+id);
-    const people=(items,extra="")=>(Array.isArray(items)&&items.length)?items.map(p=>{
+    const people=(items)=>(Array.isArray(items)&&items.length)?items.map(p=>{
       const name=typeof p==="string"?p:p.name;
       const role=typeof p==="string"?"":p.character;
-      return `<span class="credit-person">${esc(name)}${role?` <small>— ${esc(role)}</small>`:""}</span>`;
-    }).join(""):"<span class=\"credit-empty\">غير متوفر حاليًا</span>";
+      const profile=typeof p==="string"?"":p.profile;
+      return `<span class="credit-person">${profile?`<img class="credit-avatar" loading="lazy" src="${esc(profile)}" alt="" onerror="this.style.display='none'">`:""}<span class="credit-person-info">${esc(name)}${role?` <small>— ${esc(role)}</small>`:""}</span></span>`;
+    }).join(""):"<span class="credit-empty">غير متوفر حاليًا</span>";
     const credit=(label,items)=>`<div class="credit-row"><strong>${label}</strong><div>${people(items)}</div></div>`;
     const seriesInfo=t.kind==="series"?`<div class="detail-meta">المواسم: ${esc(t.seasons_count||"—")} · الحلقات: ${esc(t.episodes_count||"—")}</div>`:"";
     const runtime=t.runtime?`<span>${esc(t.runtime)} دقيقة</span>`:"";
