@@ -100,7 +100,7 @@ async function searchTMDB(event){
       <p>${esc(item.description||"لا يوجد وصف متاح.")}</p>
       <button class="primary" type="button" data-tmdb-import="${Number(item.tmdb_id)}" data-kind="${esc(item.kind)}">استيراد إلى الموقع</button></div>
     </article>`).join("");
-    $("[data-tmdb-import]").forEach(button=>button.addEventListener("click",async()=>{
+    $$("[data-tmdb-import]").forEach(button=>button.addEventListener("click",async()=>{
       button.disabled=true;button.textContent="جاري الاستيراد...";
       try{
         const imported=await api("/api/admin/tmdb/import",{method:"POST",body:JSON.stringify({tmdb_id:Number(button.dataset.tmdbImport),kind:button.dataset.kind})});
