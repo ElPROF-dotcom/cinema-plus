@@ -178,7 +178,40 @@ $("#tmdbBulkStart").addEventListener("click",async()=>{
     status.textContent=`توقف الاستيراد بعد إضافة ${added} عمل. السبب: ${error.message}`;
   }finally{button.disabled=false;}
 });
+
 updateBulkLists();
+
+// تحديث بيانات طاقم العمل للأعمال المستوردة بالفعل على دفعات صغيرة.
+const creditsRefreshButton=$("#tmdbCreditsRefresh");
+if(creditsRefreshButton){
+  creditsRefreshButton.addEventListener("click",async()=>{
+    if(!currentUser || currentUser.role!=="admin"){toast("هذه الخاصية للمدير فقط.");return}
+    const status=$("#tmdbCreditsStatus");
+    creditsRefreshButton.disabled=true;
+    let afterId=0, updated=0, failed=0, batches=0;
+    try{
+      while(true){
+        status.textContent=`جاري تحديث دفعة ${batches+1}... تم تحديث ${updated} عمل حتى الآن.`;
+        const result=await api("/api/admin/tmdb/refresh-credits",{
+          method:"POST",
+          body:JSON.stringify({after_id:afterId,limit:10})
+        });
+        updated+=result.updated||0;
+        failed+=result.failed||0;
+        batches++;
+        afterId=result.next_after_id||afterId;
+        if(!result.has_more)break;
+      }
+      status.textContent=`اكتمل تحديث الطاقم: ${updated} عمل، وتعذر تحديث ${failed} عمل. افتح أي فيلم أو مسلسل لمراجعة البيانات.`;
+      toast("انتهى تحديث بيانات طاقم العمل");
+    }catch(error){
+      status.textContent=`توقف التحديث بعد معالجة ${updated} عمل: ${error.message}`;
+    }finally{
+      creditsRefreshButton.disabled=false;
+    }
+  });
+}
+
 
 async function openAdmin(){
   if(!currentUser||currentUser.role!=="admin"){toast("هذه الخاصية للمدير فقط.");return}
