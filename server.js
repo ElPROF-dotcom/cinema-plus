@@ -1037,7 +1037,7 @@ app.get("/sitemap.xml", asyncRoute(async (req, res) => {
 // تعليمات الزحف لمحركات البحث
 app.get("/robots.txt", (req, res) => {
   res.type("text/plain").send(
-    "User-agent: *\\nAllow: /\\nDisallow: /api/\\n\\nSitemap: https://cinema-plus-silk.vercel.app/sitemap.xml\\n"
+    "User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: https://cinema-plus-silk.vercel.app/sitemap.xml\n"
   );
 });
 
