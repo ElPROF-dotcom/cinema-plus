@@ -113,6 +113,47 @@ async function searchTMDB(event){
 }
 $("#tmdbSearchForm").addEventListener("submit",searchTMDB);
 
+function updateBulkLists(){
+  const kind=$("#tmdbBulkKind").value;
+  const list=$("#tmdbBulkList");
+  const options=kind==="movie"
+    ? [["popular","الأكثر شعبية"],["top_rated","الأعلى تقييماً"],["now_playing","تعرض حالياً"],["upcoming","قادمة قريباً"]]
+    : [["popular","الأكثر شعبية"],["top_rated","الأعلى تقييماً"],["on_the_air","تعرض حالياً"],["airing_today","تعرض اليوم"]];
+  list.innerHTML=options.map(([value,label])=>`<option value="${value}">${label}</option>`).join("");
+}
+$("#tmdbBulkKind").addEventListener("change",updateBulkLists);
+$("#tmdbBulkStart").addEventListener("click",async()=>{
+  const button=$("#tmdbBulkStart");
+  const status=$("#tmdbBulkStatus");
+  const kind=$("#tmdbBulkKind").value;
+  const list=$("#tmdbBulkList").value;
+  const pages=Number($("#tmdbBulkPages").value);
+  button.disabled=true;
+  let added=0, skipped=0, total=0;
+  status.textContent="بدأ الاستيراد...";
+  try{
+    for(let page=1;page<=pages;page++){
+      status.textContent=`جاري استيراد الصفحة ${page} من ${pages}...`;
+      const result=await api("/api/admin/tmdb/import-page",{
+        method:"POST",
+        body:JSON.stringify({kind,list,page})
+      });
+      added+=result.imported;
+      skipped+=result.skipped;
+      total+=result.total;
+      status.textContent=`تمت معالجة الصفحة ${page} من ${pages} — أُضيف ${added}، وتُخطّي ${skipped} مكرر.`;
+    }
+    await loadAdminList();
+    await loadTitles();
+    await loadCategories();
+    toast(`اكتمل الاستيراد: تمت إضافة ${added} عمل`);
+    status.textContent=`اكتمل! تمت إضافة ${added} من أصل ${total}، وتم تخطي ${skipped} (منها الأعمال الموجودة مسبقاً).`;
+  }catch(error){
+    status.textContent=`توقف الاستيراد بعد إضافة ${added} عمل. السبب: ${error.message}`;
+  }finally{button.disabled=false;}
+});
+updateBulkLists();
+
 async function openAdmin(){
   if(!currentUser||currentUser.role!=="admin"){toast("هذه الخاصية للمدير فقط.");return}
   showModal("adminModal");$("#titleForm").reset();$("#titleForm [name=id]").value="";$("#tmdbQuery").value="";$("#tmdbResults").innerHTML="";$("#tmdbError").textContent="";editingId=null;await loadAdminList();
