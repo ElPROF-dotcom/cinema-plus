@@ -457,3 +457,9 @@
 .search-submit:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
 #catalog{scroll-margin-top:96px}
 @media(max-width:700px){#catalog{scroll-margin-top:145px}}
+
+
+/* Click-through links for official provider availability */
+.provider-item-link{color:inherit;text-decoration:none;cursor:pointer;transition:border-color .2s,background .2s}
+.provider-item-link:hover,.provider-item-link:focus-visible{border-color:#e6b45c99;background:#151d29;outline:none}
+.provider-open-mark{margin-inline-start:auto;color:var(--accent);font-size:13px;flex:none}
