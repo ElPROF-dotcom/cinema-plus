@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/interactive-features.css">
   <link rel="stylesheet" href="/personal-features.css">
   <link rel="stylesheet" href="/discovery-tools.css">
+  <link rel="stylesheet" href="/social-discovery.css">
 </head>
 <body>
 <header class="topbar">
@@ -138,6 +139,34 @@
     </div>
   </section>
 
+  <section class="social-discovery" id="socialDiscovery" aria-labelledby="socialDiscoveryTitle">
+    <div class="section-head">
+      <div><span class="eyebrow muted">من كل مكان وكل زمن</span><h2 id="socialDiscoveryTitle">رحلتك في <em>عالم السينما</em></h2></div>
+    </div>
+    <div class="social-discovery-grid">
+      <article class="social-discovery-card">
+        <h3>🌍 اكتشف سينما العالم</h3>
+        <p>اختار بلد الإنتاج وشوف الأعمال المتاحة من مكتبتنا.</p>
+        <div class="social-filter-chips" id="countryExploreChips" aria-label="اختيار بلد الإنتاج"><span class="discovery-message">جاري تحميل الدول...</span></div>
+        <div class="social-discovery-results" id="socialExploreResults" aria-live="polite"><div class="discovery-message">جاري تجهيز الأعمال...</div></div>
+      </article>
+      <article class="social-discovery-card">
+        <h3>🕰️ ارجع بالزمن</h3>
+        <p>اختار عقدًا زمنيًا واكتشف أفلامًا ومسلسلات من سنينه.</p>
+        <div class="social-filter-chips" id="decadeExploreChips" aria-label="اختيار العقد الزمني"><span class="discovery-message">جاري تحميل السنوات...</span></div>
+      </article>
+      <article class="social-discovery-card wide">
+        <h3>📣 رشّح عملًا لصاحبك</h3>
+        <p>اختار فيلمًا أو مسلسلًا وشارك رابطه المباشر بسهولة.</p>
+        <div class="social-share-controls">
+          <select id="shareTitleSelect" aria-label="اختيار عمل للمشاركة"><option value="">جاري تحميل المكتبة...</option></select>
+          <button class="primary" id="shareTitleButton" type="button">شارك العمل ↗</button>
+        </div>
+        <div class="social-share-note" id="shareTitleStatus" aria-live="polite">المشاركة تفتح خيارات جهازك، أو تنسخ رابط العمل إذا كانت المشاركة المباشرة غير متاحة.</div>
+      </article>
+    </div>
+  </section>
+
   <section class="content-section discovery-section hidden" id="trendingMoviesSection">
     <div class="section-head"><div><span class="eyebrow muted">الأكثر رواجًا هذا الأسبوع</span><h2>تريند <em>الأفلام</em></h2></div></div>
     <div class="grid" id="trendingMoviesGrid"></div>
@@ -219,4 +248,5 @@
 <script src="/interactive-features.js" defer></script>
 <script src="/personal-features.js" defer></script>
 <script src="/discovery-tools.js" defer></script>
+<script src="/social-discovery.js" defer></script>
 </body></html>
