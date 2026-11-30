@@ -117,6 +117,10 @@ async function initializeDatabase() {
       cache_key TEXT PRIMARY KEY,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
+    CREATE TABLE IF NOT EXISTS app_migrations (
+      name TEXT PRIMARY KEY,
+      applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
     CREATE UNIQUE INDEX IF NOT EXISTS idx_titles_tmdb_unique
       ON titles(tmdb_id, kind) WHERE tmdb_id IS NOT NULL;
   `);
@@ -125,7 +129,85 @@ async function initializeDatabase() {
     "SELECT COUNT(*)::int AS count FROM titles"
   );
 
-  if (rows[0].count === 0) {
+  let restoredFromBackup = false;
+  const restoreFile = path.join(__dirname, "restore", "titles-2026-11-30.json");
+  if (require("fs").existsSync(restoreFile)) {
+    const migrationName = "restore-titles-backup-2026-11-30-v1";
+    const applied = await pool.query(
+      "SELECT 1 FROM app_migrations WHERE name = $1",
+      [migrationName]
+    );
+
+    if (applied.rowCount === 0) {
+      const backup = JSON.parse(
+        await require("fs").promises.readFile(restoreFile, "utf8")
+      );
+      if (!Array.isArray(backup.titles) || backup.titles.length !== 889) {
+        throw new Error("Recovery snapshot failed validation.");
+      }
+
+      const columns = [
+        "id", "title", "original_title", "kind", "category", "country",
+        "year", "description", "poster", "backdrop", "rating", "featured",
+        "watch_url", "download_url"
+      ];
+      const values = [];
+      const tuples = backup.titles.map((item, index) => {
+        const record = [
+          Number(item.id), String(item.title || ""),
+          String(item.original_title || ""), String(item.kind || "movie"),
+          String(item.category || "أخرى"), String(item.country || ""),
+          Number(item.year) || null, String(item.description || ""),
+          String(item.poster || ""), String(item.backdrop || ""),
+          Number(item.rating) || 0, Boolean(item.featured),
+          String(item.watch_url || ""), String(item.download_url || "")
+        ];
+        if (!Number.isSafeInteger(record[0]) || !record[1] ||
+            !["movie", "series"].includes(record[3])) {
+          throw new Error("Recovery snapshot contains an invalid title.");
+        }
+        values.push(...record);
+        const offset = index * columns.length;
+        return "(" + record.map((_, i) => "$" + (offset + i + 1)).join(",") + ")";
+      });
+
+      await pool.query(
+        `INSERT INTO titles (${columns.join(",")})
+         VALUES ${tuples.join(",")}
+         ON CONFLICT (id) DO UPDATE SET
+           title = EXCLUDED.title,
+           original_title = EXCLUDED.original_title,
+           kind = EXCLUDED.kind,
+           category = EXCLUDED.category,
+           country = EXCLUDED.country,
+           year = EXCLUDED.year,
+           description = EXCLUDED.description,
+           poster = EXCLUDED.poster,
+           backdrop = EXCLUDED.backdrop,
+           rating = EXCLUDED.rating,
+           featured = EXCLUDED.featured,
+           watch_url = CASE WHEN EXCLUDED.watch_url <> ''
+                            THEN EXCLUDED.watch_url ELSE titles.watch_url END,
+           download_url = CASE WHEN EXCLUDED.download_url <> ''
+                               THEN EXCLUDED.download_url ELSE titles.download_url END,
+           status = 'published'`,
+        values
+      );
+
+      await pool.query(
+        "INSERT INTO app_migrations(name) VALUES ($1) ON CONFLICT DO NOTHING",
+        [migrationName]
+      );
+      await pool.query(
+        "SELECT setval(pg_get_serial_sequence('titles', 'id'), " +
+        "GREATEST((SELECT COALESCE(MAX(id), 1) FROM titles), 1))"
+      );
+      restoredFromBackup = true;
+      console.log("Restored 889 titles from the verified recovery snapshot.");
+    }
+  }
+
+  if (rows[0].count === 0 && !restoredFromBackup) {
     const samples = [
       {
         title: "ليلة في القاهرة",
