@@ -589,6 +589,37 @@ app.get("/api/titles/:id", asyncRoute(async (req, res) => {
   res.json({ title });
 }));
 
+// إتاحة منصات المشاهدة الرسمية في مصر (بيانات JustWatch عبر TMDB)
+const watchProvidersCache = new Map();
+app.get("/api/titles/:id/watch-providers", asyncRoute(async (req, res) => {
+  const result = await pool.query(
+    "SELECT id, kind, tmdb_id FROM titles WHERE id = $1 AND status = 'published'",
+    [req.params.id]
+  );
+  const title = result.rows[0];
+  if (!title) return res.status(404).json({ error: "المحتوى غير موجود." });
+  if (!title.tmdb_id) {
+    return res.json({ available: false, region: "EG", providers: null, message: "لا يتوفر رقم TMDB لهذا العمل." });
+  }
+
+  const cacheKey = title.kind + ":" + title.tmdb_id + ":EG";
+  const cached = watchProvidersCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return res.json(cached.data);
+
+  const mediaPath = title.kind === "movie" ? "movie" : "tv";
+  const data = await tmdbRequest(`${mediaPath}/${title.tmdb_id}/watch/providers`);
+  const country = data.results?.EG || null;
+  const response = {
+    available: Boolean(country && (country.flatrate?.length || country.free?.length || country.ads?.length || country.rent?.length || country.buy?.length)),
+    region: "EG",
+    providers: country,
+    link: country?.link || "",
+    attribution: "بيانات التوفر مقدمة من JustWatch عبر TMDB."
+  };
+  watchProvidersCache.set(cacheKey, { data: response, expiresAt: Date.now() + 12 * 60 * 60 * 1000 });
+  res.json(response);
+}));
+
 // تحديث دفعة من بيانات الطاقم للأعمال الموجودة مسبقًا دون إعادة استيرادها
 app.post("/api/admin/tmdb/refresh-credits", auth, admin, asyncRoute(async (req, res) => {
   const afterId = Math.max(0, Number(req.body?.after_id) || 0);
