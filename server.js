@@ -1518,11 +1518,6 @@ app.get("/robots.txt", (req, res) => {
   );
 });
 
-// الصفحة الرئيسية وباقي المسارات العامة
-app.get("*", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
-});
-
 // معالجة الأخطاء
 app.use((err, req, res, next) => {
   console.error("Request error:", err);
@@ -1543,6 +1538,11 @@ async function start() {
 
     await initializeDatabase();
     await registerMagazine(app, pool, auth, admin, asyncRoute, path);
+
+    // Keep the SPA fallback last so magazine and SEO routes are matched first.
+    app.get("*", (req, res) => {
+      res.sendFile(path.join(__dirname, "public", "index.html"));
+    });
 
     app.listen(PORT, () => {
       console.log(`CINEMA PLUS running on port ${PORT}`);
