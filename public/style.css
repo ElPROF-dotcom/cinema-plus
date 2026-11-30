@@ -445,3 +445,15 @@
   .hero-content-enter,.cinematic-hero .hero-backdrop{animation:none!important;transition:none!important}
   .hero-progress span{animation:none!important}
 }
+
+/* Search submit control */
+.search-submit{
+  border:0;background:transparent;color:var(--accent);
+  padding:0;margin:0;display:grid;place-items:center;
+  font-size:22px;line-height:1;cursor:pointer;
+  min-width:22px;min-height:26px;
+}
+.search-submit:hover{color:#fff}
+.search-submit:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+#catalog{scroll-margin-top:96px}
+@media(max-width:700px){#catalog{scroll-margin-top:145px}}
