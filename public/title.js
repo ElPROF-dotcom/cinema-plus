@@ -30,9 +30,10 @@ async function loadOfficialProviders(titleId) {
       .filter(group => group.items.length);
 
     if (!data.available || !availableGroups.length) {
-      target.innerHTML = '<div class="play-placeholder">لا توجد حاليًا منصات مشاهدة رسمية مسجلة لهذا العمل في مصر.</div><small class="muted">قد تختلف الإتاحة حسب البلد وتتغير بمرور الوقت.</small>';
+      target.closest(".title-section")?.remove();
       return;
     }
+    target.closest(".title-section").hidden = false;
 
     const watchLink = providers.link || data.link || "";
     const safeLink = /^https:\/\//i.test(watchLink) ? watchLink : "";
@@ -51,7 +52,7 @@ async function loadOfficialProviders(titleId) {
     (safeLink ? '<a class="primary" href="' + esc(safeLink) + '" target="_blank" rel="noopener noreferrer">عرض خيارات المشاهدة على TMDB</a>' : '') +
     '<p class="muted" style="margin-top:12px;font-size:12px">بيانات التوفر مقدمة من JustWatch عبر TMDB.</p>';
   } catch (error) {
-    target.innerHTML = '<div class="play-placeholder">تعذر تحميل منصات المشاهدة الآن. يمكنك المحاولة مرة أخرى لاحقًا.</div>';
+    target.closest(".title-section")?.remove();
     console.warn("Watch providers lookup failed:", error.message);
   }
 }
@@ -77,21 +78,18 @@ async function load() {
 
     const list = items => Array.isArray(items) && items.length
       ? items.map(x => '<span class="title-credit-chip">' + esc(typeof x === "string" ? x : x.name || "") + '</span>').join("")
-      : '<span class="muted">غير متوفر حاليًا</span>';
+      : "";
 
     const watchServers = Array.isArray(t.watch_servers) ? t.watch_servers : [];
     const downloadServers = Array.isArray(t.download_servers) ? t.download_servers : [];
     if (!watchServers.length && t.watch_url) watchServers.push({ name: "سيرفر المشاهدة", url: t.watch_url });
     if (!downloadServers.length && t.download_url) downloadServers.push({ name: "سيرفر التحميل", url: t.download_url });
 
-    const serverLinks = (items, kind) => items.length
-      ? '<div class="play-links">' + items.map((server, index) =>
+    const serverLinks = (items, kind) => '<div class="play-links">' + items.map((server, index) =>
           '<a class="' + (kind === "watch" ? "primary" : "outline") + '" href="' + esc(server.url || "#") +
           '" target="_blank" rel="noopener noreferrer">' + (kind === "watch" ? "▶ " : "↓ ") +
           esc(server.name || ("السيرفر " + (index + 1))) + '</a>'
-        ).join("") + '</div>'
-      : '<div class="play-placeholder">لم تتم إضافة سيرفرات ' +
-        (kind === "watch" ? "للمشاهدة" : "للتحميل") + ' لهذا العمل حتى الآن.</div>';
+        ).join("") + '</div>';
 
     const watch = watchServers.length ? '<a class="primary" href="#watchSection">▶ مشاهدة العمل</a>' : "";
     const download = downloadServers.length ? '<a class="outline" href="#watchSection">↓ روابط التحميل</a>' : "";
@@ -116,19 +114,17 @@ async function load() {
         '</div>' +
       '</section>' +
       '<div class="title-content">' +
-        '<section class="title-section"><h2>طاقم <em>التمثيل</em></h2><div class="title-credits">' + people + '</div></section>' +
-        '<section class="title-section"><h2>فريق <em>العمل والإنتاج</em></h2>' +
-          '<div class="title-credit-list"><strong>الإخراج:</strong>' + list(t.directors) + '</div>' +
-          '<div class="title-credit-list" style="margin-top:12px"><strong>التأليف والسيناريو:</strong>' + list(t.writers) + '</div>' +
-          '<div class="title-credit-list" style="margin-top:12px"><strong>الإنتاج:</strong>' + list(t.producers) + '</div>' +
-          '<div class="title-credit-list" style="margin-top:12px"><strong>شركات الإنتاج:</strong>' + list(t.production_companies) + '</div>' +
-        '</section>' +
-        '<section class="title-section" id="watchSection"><h2>سيرفرات <em>المشاهدة</em></h2>' + serverLinks(watchServers, "watch") + '</section>' +
-        '<section class="title-section" id="officialProvidersSection"><h2>منصات <em>المشاهدة الرسمية في مصر</em></h2><div id="officialProviders" class="play-placeholder">جارٍ تحميل المنصات المتاحة في مصر...</div></section>' +
-        '<section class="title-section"><h2>سيرفرات <em>التحميل</em></h2>' + serverLinks(downloadServers, "download") + '</section>' +
-        (isSeries
-          ? '<section class="title-section"><h2>المواسم <em>والحلقات</em></h2><div class="play-placeholder">سيتم تخصيص قائمة للمواسم والحلقات، مع إمكانية ربط سيرفر مشاهدة وتحميل بكل حلقة في مرحلة إدارة السيرفرات.</div></section>'
-          : "") +
+        (cast.length ? '<section class="title-section"><h2>طاقم <em>التمثيل</em></h2><div class="title-credits">' + people + '</div></section>' : "") +
+        ((t.directors?.length || t.writers?.length || t.producers?.length || t.production_companies?.length)
+          ? '<section class="title-section"><h2>فريق <em>العمل والإنتاج</em></h2>' +
+            (t.directors?.length ? '<div class="title-credit-list"><strong>الإخراج:</strong>' + list(t.directors) + '</div>' : '') +
+            (t.writers?.length ? '<div class="title-credit-list" style="margin-top:12px"><strong>التأليف والسيناريو:</strong>' + list(t.writers) + '</div>' : '') +
+            (t.producers?.length ? '<div class="title-credit-list" style="margin-top:12px"><strong>الإنتاج:</strong>' + list(t.producers) + '</div>' : '') +
+            (t.production_companies?.length ? '<div class="title-credit-list" style="margin-top:12px"><strong>شركات الإنتاج:</strong>' + list(t.production_companies) + '</div>' : '') +
+          '</section>' : "") +
+        (watchServers.length ? '<section class="title-section" id="watchSection"><h2>سيرفرات <em>المشاهدة</em></h2>' + serverLinks(watchServers, "watch") + '</section>' : "") +
+        '<section class="title-section" id="officialProvidersSection" hidden><h2>منصات <em>المشاهدة الرسمية في مصر</em></h2><div id="officialProviders"></div></section>' +
+        (downloadServers.length ? '<section class="title-section"><h2>سيرفرات <em>التحميل القانوني</em></h2>' + serverLinks(downloadServers, "download") + '</section>' : "") +
       '</div>';
 
     document.getElementById("titleFav").addEventListener("click", async () => {
