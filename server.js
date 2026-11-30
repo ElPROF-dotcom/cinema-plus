@@ -589,7 +589,7 @@ app.get("/api/titles/:id", asyncRoute(async (req, res) => {
   res.json({ title });
 }));
 
-// إتاحة منصات المشاهدة الرسمية في مصر (بيانات JustWatch عبر TMDB)
+// منصات المشاهدة الرسمية عالميًا (بيانات JustWatch عبر TMDB)
 const watchProvidersCache = new Map();
 app.get("/api/titles/:id/watch-providers", asyncRoute(async (req, res) => {
   const result = await pool.query(
@@ -599,21 +599,28 @@ app.get("/api/titles/:id/watch-providers", asyncRoute(async (req, res) => {
   const title = result.rows[0];
   if (!title) return res.status(404).json({ error: "المحتوى غير موجود." });
   if (!title.tmdb_id) {
-    return res.json({ available: false, region: "EG", providers: null, message: "لا يتوفر رقم TMDB لهذا العمل." });
+    return res.json({ available: false, regions: [], attribution: "بيانات التوفر مقدمة من JustWatch عبر TMDB." });
   }
 
-  const cacheKey = title.kind + ":" + title.tmdb_id + ":EG";
+  const cacheKey = title.kind + ":" + title.tmdb_id + ":ALL";
   const cached = watchProvidersCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return res.json(cached.data);
 
   const mediaPath = title.kind === "movie" ? "movie" : "tv";
   const data = await tmdbRequest(`${mediaPath}/${title.tmdb_id}/watch/providers`);
-  const country = data.results?.EG || null;
+  const groups = data.results || {};
+  const regions = Object.entries(groups).map(([region, providers]) => ({
+    region,
+    providers,
+    link: providers?.link || ""
+  })).filter(item => {
+    const p = item.providers || {};
+    return ["flatrate", "free", "ads", "rent", "buy"].some(key => Array.isArray(p[key]) && p[key].length);
+  }).sort((a, b) => a.region.localeCompare(b.region));
+
   const response = {
-    available: Boolean(country && (country.flatrate?.length || country.free?.length || country.ads?.length || country.rent?.length || country.buy?.length)),
-    region: "EG",
-    providers: country,
-    link: country?.link || "",
+    available: regions.length > 0,
+    regions,
     attribution: "بيانات التوفر مقدمة من JustWatch عبر TMDB."
   };
   watchProvidersCache.set(cacheKey, { data: response, expiresAt: Date.now() + 12 * 60 * 60 * 1000 });
