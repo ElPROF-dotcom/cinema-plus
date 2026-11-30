@@ -54,7 +54,9 @@ async function loadOfficialProviders(titleId) {
     }).join("") +
     '<p class="muted" style="margin-top:12px;font-size:12px">' + esc(data.attribution || "بيانات التوفر مقدمة من JustWatch عبر TMDB.") + '</p>';
   } catch (error) {
-    target.closest(".title-section")?.remove();
+    const section = target.closest(".title-section");
+    if (section) section.hidden = false;
+    target.innerHTML = '<p class="muted">تعذر تحميل منصات المشاهدة حاليًا. ' + esc(error.message || "خطأ غير معروف") + '</p>';
     console.warn("Watch providers lookup failed:", error.message);
   }
 }
@@ -124,7 +126,7 @@ async function load() {
             (t.production_companies?.length ? '<div class="title-credit-list" style="margin-top:12px"><strong>شركات الإنتاج:</strong>' + list(t.production_companies) + '</div>' : '') +
           '</section>' : "") +
         (watchServers.length ? '<section class="title-section" id="watchSection"><h2>سيرفرات <em>المشاهدة</em></h2>' + serverLinks(watchServers, "watch") + '</section>' : "") +
-        '<section class="title-section" id="officialProvidersSection" hidden><h2>منصات <em>المشاهدة الرسمية في مصر</em></h2><div id="officialProviders"></div></section>' +
+        '<section class="title-section" id="officialProvidersSection" hidden><h2>منصات <em>المشاهدة الرسمية حول العالم</em></h2><div id="officialProviders"></div></section>' +
         (downloadServers.length ? '<section class="title-section"><h2>سيرفرات <em>التحميل القانوني</em></h2>' + serverLinks(downloadServers, "download") + '</section>' : "") +
       '</div>';
 
