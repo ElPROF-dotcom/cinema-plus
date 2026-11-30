@@ -412,6 +412,41 @@ if(creditsRefreshButton){
 }
 
 
+
+// استعادة ملف المكتبة الاحتياطي مع دمج آمن يمنع تكرار الأعمال أو فقد البيانات الحالية.
+const restoreLibraryButton=$("#restoreLibraryButton");
+if(restoreLibraryButton){
+  restoreLibraryButton.addEventListener("click",async()=>{
+    const file=$("#libraryBackupFile")?.files?.[0];
+    const status=$("#libraryRestoreStatus");
+    if(!file){status.textContent="اختر ملف النسخة الاحتياطية أولاً.";return;}
+    if(!currentUser||currentUser.role!=="admin"){status.textContent="هذه الخاصية للمدير فقط.";return;}
+    restoreLibraryButton.disabled=true;
+    status.textContent="جاري قراءة النسخة الاحتياطية...";
+    try{
+      const raw=await file.text();
+      let backup;
+      try{backup=JSON.parse(raw);}
+      catch{
+        const firstJsonLine=raw.split(/\r?\n/).find(line=>line.trim().startsWith("{"));
+        if(!firstJsonLine)throw new Error("لم يتم العثور على بيانات JSON صالحة داخل الملف.");
+        backup=JSON.parse(firstJsonLine);
+      }
+      if(!Array.isArray(backup?.titles)||!backup.titles.length)throw new Error("الملف لا يحتوي على قائمة titles صالحة.");
+      status.textContent=`تم العثور على ${backup.titles.length} عمل. جاري استعادة المكتبة...`;
+      const result=await api("/api/admin/restore-library",{
+        method:"POST",
+        body:JSON.stringify({titles:backup.titles})
+      });
+      await Promise.all([loadAdminList(),loadTitles(),loadCategories(),loadDiscovery()]);
+      status.textContent=`اكتملت الاستعادة: أُضيف ${result.imported} عمل جديد، وتم دمج بيانات ${result.merged} عمل موجود، وتخطي ${result.skipped} سجل غير صالح.`;
+      toast("تمت استعادة نسخة المكتبة الاحتياطية");
+    }catch(error){
+      status.textContent="تعذرت الاستعادة: "+error.message;
+    }finally{restoreLibraryButton.disabled=false;}
+  });
+}
+
 async function openAdmin(){
   if(!currentUser||currentUser.role!=="admin"){toast("هذه الخاصية للمدير فقط.");return}
   showModal("adminModal");$("#titleForm").reset();$("#titleForm [name=id]").value="";$("#tmdbQuery").value="";$("#tmdbResults").innerHTML="";$("#tmdbError").textContent="";editingId=null;await loadAdminList();
