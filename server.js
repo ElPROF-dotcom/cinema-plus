@@ -8,6 +8,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { Pool } = require("pg");
 const path = require("path");
+const crypto = require("crypto");
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -95,6 +96,11 @@ async function initializeDatabase() {
 
     CREATE INDEX IF NOT EXISTS idx_history_user_watched
       ON watch_history(user_id, watched_at DESC);
+    CREATE TABLE IF NOT EXISTS member_scores (user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, points INTEGER NOT NULL DEFAULT 0 CHECK (points >= 0), updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS club_daily_questions (question_date DATE PRIMARY KEY, title_id BIGINT NOT NULL REFERENCES titles(id) ON DELETE CASCADE, question TEXT NOT NULL, options JSONB NOT NULL, correct_answer TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS club_quiz_attempts (user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE, question_date DATE NOT NULL REFERENCES club_daily_questions(question_date) ON DELETE CASCADE, is_correct BOOLEAN NOT NULL, points_awarded INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(user_id, question_date));
+    CREATE TABLE IF NOT EXISTS club_draw_entries (user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE, draw_month TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(user_id, draw_month));
+
   `);
 
   await pool.query(`
@@ -508,6 +514,64 @@ app.post("/api/auth/login", authLimiter, asyncRoute(async (req, res) => {
       role: user.role
     }
   });
+}));
+
+
+app.get("/api/club/random", auth, asyncRoute(async (req, res) => {
+  const values=[], conditions=["status='published'"];
+  if (["movie","series"].includes(String(req.query.kind||""))) { values.push(String(req.query.kind)); conditions.push("kind=$"+values.length); }
+  if (req.query.category) { values.push(String(req.query.category).slice(0,80)); conditions.push("category=$"+values.length); }
+  const result=await pool.query("SELECT id,title,kind,category,year,poster,rating FROM titles WHERE "+conditions.join(" AND ")+" ORDER BY RANDOM() LIMIT 1",values);
+  if(!result.rowCount)return res.status(404).json({error:"مفيش أعمال مطابقة للاختيارات دي حاليًا."});
+  res.json({title:result.rows[0]});
+}));
+
+app.get("/api/club/quiz", auth, asyncRoute(async (req,res)=>{
+  const day=(await pool.query("SELECT CURRENT_DATE::text AS day")).rows[0].day;
+  let result=await pool.query("SELECT question_date,question,options FROM club_daily_questions WHERE question_date=$1",[day]);
+  if(!result.rowCount){
+    const titles=await pool.query("SELECT id,title,year FROM titles WHERE status='published' AND year IS NOT NULL ORDER BY RANDOM() LIMIT 1");
+    if(!titles.rowCount)return res.status(404).json({error:"لا توجد بيانات كافية لتحدي اليوم."});
+    const target=titles.rows[0];
+    const years=await pool.query("SELECT DISTINCT year FROM titles WHERE status='published' AND year IS NOT NULL ORDER BY year DESC LIMIT 12");
+    const options=[...new Set([String(target.year),...years.rows.map(r=>String(r.year))])].sort(()=>Math.random()-.5).slice(0,4);
+    await pool.query("INSERT INTO club_daily_questions(question_date,title_id,question,options,correct_answer) VALUES($1,$2,$3,$4::jsonb,$5) ON CONFLICT(question_date) DO NOTHING",[day,target.id,"في أي سنة صدر العمل: «"+target.title+"»؟",JSON.stringify(options),String(target.year)]);
+    result=await pool.query("SELECT question_date,question,options FROM club_daily_questions WHERE question_date=$1",[day]);
+  }
+  const attempted=await pool.query("SELECT is_correct,points_awarded FROM club_quiz_attempts WHERE user_id=$1 AND question_date=$2",[req.user.id,day]);
+  res.json({day:result.rows[0].question_date,question:result.rows[0].question,options:result.rows[0].options,attempted:!!attempted.rowCount,result:attempted.rows[0]||null});
+}));
+
+app.post("/api/club/quiz/answer", auth, asyncRoute(async(req,res)=>{
+  const answer=String(req.body?.answer||"").slice(0,40);
+  const q=await pool.query("SELECT question_date,correct_answer FROM club_daily_questions WHERE question_date=CURRENT_DATE");
+  if(!q.rowCount)return res.status(404).json({error:"تحدي اليوم غير جاهز. افتح قسم التحدي أولًا."});
+  const correct=answer===q.rows[0].correct_answer, points=correct?10:0, client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const inserted=await client.query("INSERT INTO club_quiz_attempts(user_id,question_date,is_correct,points_awarded) VALUES($1,$2,$3,$4) ON CONFLICT(user_id,question_date) DO NOTHING RETURNING user_id",[req.user.id,q.rows[0].question_date,correct,points]);
+    if(!inserted.rowCount){await client.query("ROLLBACK");return res.status(409).json({error:"جاوبت على تحدي النهارده بالفعل."});}
+    if(points)await client.query("INSERT INTO member_scores(user_id,points) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET points=member_scores.points+EXCLUDED.points,updated_at=CURRENT_TIMESTAMP",[req.user.id,points]);
+    await client.query("COMMIT");
+  }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
+  res.json({correct,points,message:correct?"إجابة صحيحة! كسبت 10 نقاط.":"إجابة غير صحيحة. حاول في تحدي بكرة."});
+}));
+
+app.get("/api/club/leaderboard", auth, asyncRoute(async(req,res)=>{
+  const result=await pool.query("SELECT u.name,COALESCE(s.points,0)::int AS points FROM users u LEFT JOIN member_scores s ON s.user_id=u.id WHERE u.role<>'admin' ORDER BY points DESC,u.created_at ASC LIMIT 20");
+  const mine=await pool.query("SELECT COALESCE(points,0)::int AS points FROM member_scores WHERE user_id=$1",[req.user.id]);
+  res.json({leaders:result.rows,myPoints:mine.rows[0]?.points||0});
+}));
+
+app.post("/api/club/draw/enter", auth, asyncRoute(async(req,res)=>{
+  const month=(await pool.query("SELECT TO_CHAR(CURRENT_DATE,'YYYY-MM') AS month")).rows[0].month;
+  const result=await pool.query("INSERT INTO club_draw_entries(user_id,draw_month) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING user_id",[req.user.id,month]);
+  res.json({entered:!!result.rowCount,month,message:result.rowCount?"تم تسجيل اشتراكك المجاني في سحب الشهر.":"أنت مشترك بالفعل في سحب الشهر."});
+}));
+
+app.get("/api/club/profile", auth, asyncRoute(async(req,res)=>{
+  const result=await pool.query("SELECT u.name,u.email,u.created_at,COALESCE(s.points,0)::int AS points,CASE WHEN COALESCE(s.points,0)>=250 THEN 'أسطورة السينما' WHEN COALESCE(s.points,0)>=100 THEN 'ناقد سينمائي' WHEN COALESCE(s.points,0)>=30 THEN 'مستكشف السينما' ELSE 'عضو جديد' END AS level,(SELECT COUNT(*)::int FROM club_quiz_attempts a WHERE a.user_id=u.id AND a.is_correct) AS correct_answers,(SELECT COUNT(*)::int FROM club_draw_entries d WHERE d.user_id=u.id) AS draw_entries FROM users u LEFT JOIN member_scores s ON s.user_id=u.id WHERE u.id=$1",[req.user.id]);
+  res.json({profile:result.rows[0]});
 }));
 
 // بيانات المستخدم الحالي
@@ -1527,8 +1591,11 @@ app.use((err, req, res, next) => {
     return next(err);
   }
 
-  res.status(500).json({
-    error: "حدث خطأ في الخادم. حاول مرة أخرى."
+  const status = Number(err.status) || 500;
+  res.status(status).json({
+    error: status < 500 || status === 502 || status === 503
+      ? err.message
+      : "حدث خطأ في الخادم. حاول مرة أخرى."
   });
 });
 

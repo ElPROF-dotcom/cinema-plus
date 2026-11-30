@@ -1,0 +1,27 @@
+name: Member Club Checks
+
+on:
+  push:
+    branches: [feature/member-club-auth]
+    paths:
+      - 'server.js'
+      - 'public/**'
+      - 'package.json'
+      - '.github/workflows/member-club-checks.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'server.js'
+      - 'public/**'
+      - 'package.json'
+      - '.github/workflows/member-club-checks.yml'
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
