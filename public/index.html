@@ -8,6 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/interactive-features.css">
+  <link rel="stylesheet" href="/personal-features.css">
 </head>
 <body>
 <header class="topbar">
@@ -76,6 +77,34 @@
         <p class="feature-feedback" id="pollFeedback" aria-live="polite">جاري تجهيز التصويت...</p>
         <p class="poll-note">نسخة أولية: الأصوات محفوظة على جهازك فقط، وليست تصويتًا عامًا بين جميع الزوار.</p>
       </article>
+    </div>
+  </section>
+
+  <section class="personal-hub" id="personalHub" aria-labelledby="personalHubTitle">
+    <div class="section-head">
+      <div><span class="eyebrow muted">مساحتك الخاصة في السينما</span><h2 id="personalHubTitle">رحلتك <em>السينمائية</em></h2></div>
+      <button class="outline" id="personalRefreshButton" type="button">تحديث بياناتي ↻</button>
+    </div>
+    <div class="personal-grid">
+      <article class="personal-card">
+        <h3>▶ أكمل من حيث توقفت</h3>
+        <p>آخر الأعمال التي فتحت صفحاتها، لتصل إليها بسرعة.</p>
+        <div class="personal-items" id="recentWatchItems" aria-live="polite"><div class="personal-empty">جاري التحميل...</div></div>
+      </article>
+      <article class="personal-card">
+        <h3>♡ قائمتي السينمائية</h3>
+        <p>الأفلام والمسلسلات التي حفظتها في المفضلة.</p>
+        <div class="personal-items" id="favoriteItems" aria-live="polite"><div class="personal-empty">جاري التحميل...</div></div>
+      </article>
+      <article class="personal-card">
+        <h3>📊 إحصائياتي السينمائية</h3>
+        <p>ملخص بسيط لنشاطك ومجموعتك على CINEMA PLUS.</p>
+        <div class="personal-stats" id="personalStats" aria-live="polite"><div class="personal-empty">جاري التحميل...</div></div>
+        <p class="personal-footnote">الإحصائيات مبنية على سجل المشاهدة والمفضلة المسجلين في حسابك.</p>
+      </article>
+    </div>
+    <div class="personal-login" id="personalLoginPrompt">
+      <button id="personalLoginButton" type="button" hidden>سجّل الدخول لعرض مساحتك الشخصية</button>
     </div>
   </section>
 
@@ -158,4 +187,5 @@
 <div class="toast" id="toast"></div>
 <script src="/app.js"></script>
 <script src="/interactive-features.js" defer></script>
+<script src="/personal-features.js" defer></script>
 </body></html>
