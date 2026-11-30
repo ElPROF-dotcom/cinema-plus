@@ -1203,16 +1203,34 @@ app.post("/api/admin/restore-library", auth, admin, asyncRoute(async (req, res) 
         );
         merged += update.rowCount ? 1 : 0;
       } else {
-        await client.query(
-          `INSERT INTO titles
-           (title, original_title, kind, category, country, year, description,
-            poster, backdrop, rating, featured, watch_url, download_url)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
-          values
-        );
+        const legacyIdValue = Number(raw.id);
+        const legacyId = Number.isSafeInteger(legacyIdValue) && legacyIdValue > 0 ? legacyIdValue : null;
+        const idAvailable = legacyId
+          ? await client.query("SELECT 1 FROM titles WHERE id = $1", [legacyId])
+          : { rowCount: 1 };
+        if (legacyId && !idAvailable.rowCount) {
+          await client.query(
+            `INSERT INTO titles
+             (id, title, original_title, kind, category, country, year, description,
+              poster, backdrop, rating, featured, watch_url, download_url)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+            [legacyId, ...values]
+          );
+        } else {
+          await client.query(
+            `INSERT INTO titles
+             (title, original_title, kind, category, country, year, description,
+              poster, backdrop, rating, featured, watch_url, download_url)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+            values
+          );
+        }
         imported++;
       }
     }
+    await client.query(
+      "SELECT setval(pg_get_serial_sequence('titles','id'), GREATEST(COALESCE((SELECT MAX(id) FROM titles), 1), 1), true)"
+    );
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
