@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/personal-features.css">
   <link rel="stylesheet" href="/discovery-tools.css">
   <link rel="stylesheet" href="/social-discovery.css">
+  <link rel="stylesheet" href="/community-night.css">
 </head>
 <body>
 <header class="topbar">
@@ -168,6 +169,41 @@
     </div>
   </section>
 
+  <section class="community-night" id="communityNight" aria-labelledby="communityNightTitle">
+    <div class="section-head">
+      <div><span class="eyebrow muted">اختاروا سوا وخططوا لسهرتكم</span><h2 id="communityNightTitle">سهرتكم <em>على ذوقكم</em></h2></div>
+    </div>
+    <div class="community-night-grid">
+      <article class="community-card">
+        <h3>🎬 اعمل قائمة سهرتك وشاركها</h3>
+        <p>اختار لحد 5 أعمال وابعث قائمة واحدة لصاحبك برابط يفتح عنده على الموقع.</p>
+        <div class="night-pick-row">
+          <select id="nightTitleSelect" aria-label="اختيار عمل للقائمة"><option value="">جاري تحميل المكتبة...</option></select>
+          <button class="primary" id="nightAddTitle" type="button">أضف للقائمة</button>
+        </div>
+        <div id="nightPlaylist" class="night-playlist" aria-live="polite"><p class="discovery-message">قائمتك لسه فاضية.</p></div>
+        <div class="night-actions"><button class="primary" id="nightShareList" type="button" disabled>شارك قائمة السهرة ↗</button><button class="outline" id="nightClearList" type="button">امسح القائمة</button></div>
+        <p class="night-status" id="nightListStatus" aria-live="polite">القائمة بتتجهز على جهازك فقط، ومش بتتسجل في حساب أو قاعدة بيانات.</p>
+      </article>
+      <article class="community-card">
+        <h3>🤝 اختاروا فيلم يناسبكم أنتم الاتنين</h3>
+        <p>كل واحد يختار تصنيفه المفضل، ونطلع لكم عملًا من التصنيفات المشتركة.</p>
+        <div class="night-preference-row">
+          <label>ذوق الشخص الأول<select id="nightTasteOne"><option value="">اختار التصنيف</option></select></label>
+          <label>ذوق الشخص الثاني<select id="nightTasteTwo"><option value="">اختار التصنيف</option></select></label>
+        </div>
+        <button class="primary" id="nightFindMatch" type="button">هاتوا اختيار مشترك</button>
+        <div id="nightMatchResult" class="night-match-result" aria-live="polite"><p class="discovery-message">اختاروا تصنيفين لعرض الأعمال المشتركة.</p></div>
+      </article>
+      <article class="community-card night-category-card">
+        <h3>🗂️ دليل تصنيفات المكتبة</h3>
+        <p>شوف التصنيفات الموجودة فعلًا وعدد الأعمال المتاحة في كل تصنيف.</p>
+        <div id="nightCategoryGuide" class="night-category-guide" aria-live="polite"><p class="discovery-message">جاري إحصاء التصنيفات...</p></div>
+        <div id="nightCategoryResults" class="night-category-results" aria-live="polite"></div>
+      </article>
+    </div>
+  </section>
+
   <section class="content-section discovery-section hidden" id="trendingMoviesSection">
     <div class="section-head"><div><span class="eyebrow muted">الأكثر رواجًا هذا الأسبوع</span><h2>تريند <em>الأفلام</em></h2></div></div>
     <div class="grid" id="trendingMoviesGrid"></div>
@@ -250,4 +286,5 @@
 <script src="/personal-features.js" defer></script>
 <script src="/discovery-tools.js" defer></script>
 <script src="/social-discovery.js" defer></script>
+<script src="/community-night.js" defer></script>
 </body></html>

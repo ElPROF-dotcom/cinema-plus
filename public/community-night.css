@@ -1,0 +1,40 @@
+/* CINEMA PLUS community night — batch 05 */
+.community-night{padding:34px 6%;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:linear-gradient(145deg,#111722,#0b0f16)}
+.community-night .section-head{margin-bottom:18px}
+.community-night-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.community-card{min-width:0;padding:18px;background:#101722;border:1px solid #ffffff16;border-radius:15px}
+.community-card h3{margin:0 0 7px;color:#f1f3f7;font-size:16px}
+.community-card>p{margin:0 0 14px;color:var(--muted);font-size:12px;line-height:1.9}
+.night-pick-row,.night-actions,.night-preference-row{display:flex;gap:8px;align-items:center}
+.night-pick-row select,.night-preference-row select{min-width:0;flex:1;background:#080d15;color:#f3f5f8;border:1px solid #394252;border-radius:8px;padding:10px;font:inherit;font-size:12px}
+.night-pick-row button,.night-actions button,.community-card>button{font:inherit;font-size:12px;white-space:nowrap}
+.night-playlist{display:grid;gap:7px;margin:13px 0}
+.night-list-item{display:flex;align-items:center;gap:8px;min-width:0}
+.night-list-item>.night-title-card{flex:1}
+.night-list-item>button{width:30px;height:30px;flex:none;border:1px solid #ffffff25;border-radius:8px;background:#1a2432;color:#fff;font-size:20px;cursor:pointer}
+.night-title-card{display:flex;align-items:center;gap:10px;min-width:0;padding:7px;background:#0a1019;border:1px solid #ffffff12;border-radius:9px;color:#fff;text-decoration:none}
+.night-title-card img{width:45px;height:60px;flex:none;object-fit:cover;border-radius:5px}
+.night-title-card span{display:grid;gap:5px;min-width:0}
+.night-title-card strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.night-title-card small{color:var(--muted);font-size:10px}
+.night-actions{flex-wrap:wrap;margin-top:8px}
+.night-actions button:disabled{opacity:.45;cursor:not-allowed}
+.night-status{margin:10px 0 0;color:var(--muted);font-size:11px;line-height:1.8}
+.night-preference-row{margin:12px 0}
+.night-preference-row label{display:grid;gap:7px;flex:1;min-width:0;color:#cbd3df;font-size:11px}
+.night-match-result{display:grid;gap:9px;margin-top:13px}
+.night-match-copy{padding:10px;border-radius:9px;background:#0a1019;color:#e9edf5;font-size:12px}
+.night-match-copy p{margin:5px 0 0;color:var(--muted);line-height:1.8}
+.night-category-guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.night-category-chip{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border:1px solid #ffffff16;border-radius:8px;background:#0a1019;color:#e9edf5;font:inherit;font-size:11px;text-align:right;cursor:pointer}
+.night-category-chip b{color:var(--accent);font-variant-numeric:tabular-nums}
+.night-category-chip:hover{border-color:var(--accent)}
+.night-category-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px}
+.night-category-results h4{grid-column:1/-1;margin:0;color:#f1d49d;font-size:12px}
+.night-category-results .night-title-card{align-items:flex-start}
+.night-shared-list{display:grid;gap:8px}
+.night-shared-list>strong{color:var(--accent);font-size:14px}
+.night-shared-list>p{margin:0;color:var(--muted);font-size:12px}
+.night-category-card{grid-column:1/-1}
+@media(max-width:700px){.community-night{padding:28px 5%}.community-night-grid{grid-template-columns:1fr}.night-category-card{grid-column:auto}}
+@media(max-width:420px){.night-pick-row{align-items:stretch;flex-direction:column}.night-pick-row button{width:100%}.night-preference-row{align-items:stretch;flex-direction:column}.night-category-results{grid-template-columns:1fr}}
