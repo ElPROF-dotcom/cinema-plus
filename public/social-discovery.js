@@ -34,13 +34,14 @@
     renderExplorer();
   }
   function renderExplorer(){
-    const filtered=catalog.filter(item=>{
-      const countryOk=selectedCountry==="الكل"||String(item.country||"").trim()===selectedCountry;
+    const byCountry=catalog.filter(item=>selectedCountry==="الكل"||String(item.country||"").trim()===selectedCountry)
+      .sort((a,b)=>Number(b.rating||0)-Number(a.rating||0));
+    const byDecade=catalog.filter(item=>{
       const decade=decadeOf(item.year);
-      const decadeOk=selectedDecade==="الكل"||String(decade)+"s"===selectedDecade;
-      return countryOk&&decadeOk;
+      return selectedDecade==="الكل"||String(decade)+"s"===selectedDecade;
     }).sort((a,b)=>Number(b.rating||0)-Number(a.rating||0));
-    paint($("socialExploreResults"),filtered,"مفيش أعمال مطابقة للاختيارات دي حاليًا.");
+    paint($("socialExploreResults"),byCountry,"مفيش أعمال مسجلة للبلد دي حاليًا.");
+    paint($("decadeExploreResults"),byDecade,"مفيش أعمال مسجلة في العقد ده حاليًا.");
   }
   function fallbackCopy(text){
     const field=document.createElement("textarea");
