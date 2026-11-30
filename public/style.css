@@ -293,3 +293,9 @@
 .credit-wikipedia-link{color:#e6b45c;text-decoration:none;font-weight:700;transition:color .2s ease}
 .credit-wikipedia-link:hover,.credit-wikipedia-link:focus-visible{color:#ffe0a3;text-decoration:underline}
 .credit-wikipedia-link span{font-size:10px;opacity:.75;margin-inline-start:3px}
+
+
+/* Automatic TMDB discovery shelves */
+.discovery-section{padding-top:34px;padding-bottom:28px;border-bottom:1px solid var(--line)}
+.discovery-section .section-head{margin-bottom:18px}
+.discovery-section .grid{margin-top:0}
