@@ -14,7 +14,7 @@ async function loadOfficialProviders(titleId) {
     if (!response.ok) throw new Error(data.error || "تعذر تحميل منصات المشاهدة.");
 
     const regions = Array.isArray(data.regions) ? data.regions : [];
-    if (!data.available || !regions.length) {
+    if (!regions.length) {
       target.closest(".title-section")?.remove();
       return;
     }
@@ -27,8 +27,7 @@ async function loadOfficialProviders(titleId) {
       ["buy", "شراء"]
     ];
     const regionNames = new Intl.DisplayNames(["ar"], { type: "region" });
-    target.closest(".title-section").hidden = false;
-    target.innerHTML = regions.map(region => {
+    const renderRegion = region => {
       const countryName = regionNames.of(region.region) || region.region;
       const providerGroups = groups.map(([key, label]) => ({
         label,
@@ -41,18 +40,28 @@ async function loadOfficialProviders(titleId) {
           '<div class="title-credit-list" style="margin-bottom:14px"><strong>' + esc(group.label) + ':</strong><div class="play-links">' +
           group.items.map(provider => {
             const logo = provider.logo_path ? "https://image.tmdb.org/t/p/w92" + provider.logo_path : "";
-            const name = esc(provider.provider_name || "منصة مشاهدة");
-            const item = (logo ? '<img src="' + esc(logo) + '" alt="" loading="lazy" style="width:36px;height:36px;object-fit:contain;vertical-align:middle;margin-left:8px;border-radius:8px">' : "") + name;
-            return safeLink
-              ? '<a class="outline" href="' + esc(safeLink) + '" target="_blank" rel="noopener noreferrer">' + item + '</a>'
-              : '<span class="title-credit-chip">' + item + '</span>';
+            const item = (logo ? '<img src="' + esc(logo) + '" alt="" loading="lazy" style="width:36px;height:36px;object-fit:contain;vertical-align:middle;margin-left:8px;border-radius:8px">' : "") +
+              '<span>' + esc(provider.provider_name || "منصة مشاهدة") + '</span>';
+            return '<span class="title-credit-chip">' + item + '</span>';
           }).join("") +
           '</div></div>'
         ).join("") +
-        (safeLink ? '<a class="primary" href="' + esc(safeLink) + '" target="_blank" rel="noopener noreferrer">عرض خيارات المشاهدة في ' + esc(countryName) + '</a>' : '') +
+        (safeLink ? '<a class="outline" href="' + esc(safeLink) + '" target="_blank" rel="noopener noreferrer">عرض خيارات المشاهدة الفعلية في ' + esc(countryName) + ' على JustWatch</a>' : '<p class="muted">لا يتوفر رابط خارجي لعرض الخيارات في هذه الدولة.</p>') +
       '</div>';
-    }).join("") +
-    '<p class="muted" style="margin-top:12px;font-size:12px">' + esc(data.attribution || "بيانات التوفر مقدمة من JustWatch عبر TMDB.") + '</p>';
+    };
+
+    const egypt = regions.find(region => region.region === "EG");
+    const worldwide = regions.filter(region => region.region !== "EG");
+    target.closest(".title-section").hidden = false;
+    target.innerHTML =
+      '<section class="provider-region-group"><h3>المشاهدة في مصر</h3>' +
+      (egypt ? renderRegion(egypt) : '<p class="muted">لا توجد حاليًا بيانات مؤكدة عن منصات توفر هذا العمل في مصر.</p>') +
+      '</section>' +
+      '<section class="provider-region-group" style="margin-top:24px"><h3>المشاهدة عالميًا</h3>' +
+      (worldwide.length ? worldwide.map(renderRegion).join("") : '<p class="muted">لا توجد بيانات توفر لهذا العمل خارج مصر حاليًا.</p>') +
+      '</section>' +
+      '<p class="muted" style="margin-top:12px;font-size:12px">أسماء المنصات وأنواع التوفر مأخوذة من TMDB عبر JustWatch. الرابط يفتح صفحة خيارات العمل في الدولة، وليس رابط تشغيل مباشرًا داخل المنصة. بيانات التوفر لا تتضمن روابط تنزيل مباشرة. ' +
+      esc(data.attribution || "بيانات التوفر مقدمة من JustWatch عبر TMDB.") + '</p>';
   } catch (error) {
     const section = target.closest(".title-section");
     if (section) section.hidden = false;
