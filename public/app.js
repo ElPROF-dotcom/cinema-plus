@@ -334,10 +334,11 @@ async function loadMemberClub(){
   }catch(e){$("#clubProfile").textContent=e.message;$("#dailyQuiz").textContent=e.message}
 }
 $("#randomPick").onclick=async()=>{
+  if(!token){openAuth();return}
   const box=$("#randomResult");box.textContent="بندورلك على اختيار مناسب...";
   try{const kind=$("#randomKind").value;const d=await api("/api/club/random"+(kind?"?kind="+kind:""));const t=d.title;box.innerHTML=`<a class="club-picked" href="/title/${Number(t.id)}"><img src="${esc(t.poster||fallbackPoster)}" alt=""><span><b>${esc(t.title)}</b><small>${esc(t.kind==="movie"?"فيلم":"مسلسل")} · ${esc(t.year||"—")} · ★ ${Number(t.rating||0).toFixed(1)}</small><em>افتح التفاصيل ←</em></span></a>`}catch(e){box.textContent=e.message}
 };
-$("#drawEnter").onclick=async()=>{try{const d=await api("/api/club/draw/enter",{method:"POST"});$("#drawStatus").textContent=d.message;await loadMemberClub()}catch(e){toast(e.message)}};
+$("#drawEnter").onclick=async()=>{if(!token){openAuth();return}try{const d=await api("/api/club/draw/enter",{method:"POST"});$("#drawStatus").textContent=d.message;await loadMemberClub()}catch(e){toast(e.message)}};
 $("#clubRefresh").onclick=loadMemberClub;
 function logout(){token="";currentUser=null;localStorage.removeItem("cp_token");updateAccount();toast("تم تسجيل الخروج")}
 async function initUser(){if(!token){updateAccount();return}try{const d=await api("/api/me");currentUser=d.user;updateAccount();if(document.querySelector("#memberClub"))loadMemberClub()}catch{logout()}}
