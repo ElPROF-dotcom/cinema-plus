@@ -20,7 +20,7 @@ module.exports = function registerMagazine(app, pool, auth, admin, asyncRoute, p
     return {title,excerpt,category,content,cover_image,slug,status:body.published===true||body.status==="published"?"published":"draft"};
   }
   function metadata(title, description, canonical, image, type) {
-    return '<title>'+esc(title)+'</title><meta name="description" content="'+esc(description)+'"><link rel="canonical" href="'+esc(canonical)+'"><meta name="robots" content="index,follow,max-image-preview:large"><meta property="og:type" content="'+esc(type||"website")+'"><meta property="og:site_name" content="CINEMA PLUS"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+esc(canonical)+'">'+(image?'<meta property="og:image" content="'+esc(image)+'">':"");
+    return '<meta name="description" content="'+esc(description)+'"><link rel="canonical" href="'+esc(canonical)+'"><meta name="robots" content="index,follow,max-image-preview:large"><meta property="og:type" content="'+esc(type||"website")+'"><meta property="og:site_name" content="CINEMA PLUS"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+esc(canonical)+'">'+(image?'<meta property="og:image" content="'+esc(image)+'">':"");
   }
   function contentHtml(content) {
     return String(content||"").split(/\n\s*\n/).map(block=>{
@@ -109,7 +109,7 @@ module.exports = function registerMagazine(app, pool, auth, admin, asyncRoute, p
     const body='<body class="magazine-article-view">';
     const articleHtml='<section class="magazine-article-page content-section"><a class="text-link" href="/magazine">← العودة إلى المجلة</a><article><span class="eyebrow">'+esc(article.category)+'</span><h1>'+esc(article.title)+'</h1><p class="magazine-article-excerpt">'+esc(article.excerpt)+'</p>'+(article.cover_image?'<img class="magazine-article-cover" src="'+esc(article.cover_image)+'" alt="'+esc(article.title)+'">':'')+'<div class="magazine-article-content">'+contentHtml(article.content)+'</div><p class="magazine-article-date">نُشر في '+esc(article.published_at?new Date(article.published_at).toLocaleDateString("ar-EG"):"")+'</p></article></section>';
     const base=await baseHtml();
-    const page=base.replace("</head>",tags+"</head>").replace("<body>",body).replace("</main>",articleHtml+"</main>");
+    const page=base.replace(/<title>[\\s\\S]*?<\\/title>/,"<title>"+esc(title)+"</title>").replace("</head>",tags+"</head>").replace("<body>",body).replace("</main>",articleHtml+"</main>");
     res.type("html").send(page);
   }));
 };
