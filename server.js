@@ -533,7 +533,7 @@ app.get("/api/club/quiz", auth, asyncRoute(async (req,res)=>{
     const titles=await pool.query("SELECT id,title,year FROM titles WHERE status='published' AND year IS NOT NULL ORDER BY RANDOM() LIMIT 1");
     if(!titles.rowCount)return res.status(404).json({error:"لا توجد بيانات كافية لتحدي اليوم."});
     const target=titles.rows[0];
-    const years=await pool.query("SELECT DISTINCT year FROM titles WHERE status='published' AND year IS NOT NULL ORDER BY RANDOM() LIMIT 12");
+    const years=await pool.query("SELECT DISTINCT year FROM titles WHERE status='published' AND year IS NOT NULL ORDER BY year DESC LIMIT 12");
     const options=[...new Set([String(target.year),...years.rows.map(r=>String(r.year))])].sort(()=>Math.random()-.5).slice(0,4);
     await pool.query("INSERT INTO club_daily_questions(question_date,title_id,question,options,correct_answer) VALUES($1,$2,$3,$4::jsonb,$5) ON CONFLICT(question_date) DO NOTHING",[day,target.id,"في أي سنة صدر العمل: «"+target.title+"»؟",JSON.stringify(options),String(target.year)]);
     result=await pool.query("SELECT question_date,question,options FROM club_daily_questions WHERE question_date=$1",[day]);
@@ -570,7 +570,7 @@ app.post("/api/club/draw/enter", auth, asyncRoute(async(req,res)=>{
 }));
 
 app.get("/api/club/profile", auth, asyncRoute(async(req,res)=>{
-  const result=await pool.query("SELECT u.name,u.email,u.created_at,COALESCE(s.points,0)::int AS points,(SELECT COUNT(*)::int FROM club_quiz_attempts a WHERE a.user_id=u.id AND a.is_correct) AS correct_answers,(SELECT COUNT(*)::int FROM club_draw_entries d WHERE d.user_id=u.id) AS draw_entries FROM users u LEFT JOIN member_scores s ON s.user_id=u.id WHERE u.id=$1",[req.user.id]);
+  const result=await pool.query("SELECT u.name,u.email,u.created_at,COALESCE(s.points,0)::int AS points,CASE WHEN COALESCE(s.points,0)>=250 THEN 'أسطورة السينما' WHEN COALESCE(s.points,0)>=100 THEN 'ناقد سينمائي' WHEN COALESCE(s.points,0)>=30 THEN 'مستكشف السينما' ELSE 'عضو جديد' END AS level,(SELECT COUNT(*)::int FROM club_quiz_attempts a WHERE a.user_id=u.id AND a.is_correct) AS correct_answers,(SELECT COUNT(*)::int FROM club_draw_entries d WHERE d.user_id=u.id) AS draw_entries FROM users u LEFT JOIN member_scores s ON s.user_id=u.id WHERE u.id=$1",[req.user.id]);
   res.json({profile:result.rows[0]});
 }));
 
