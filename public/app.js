@@ -35,6 +35,36 @@ async function loadTitles(){
   }catch(e){$("#grid").innerHTML=`<p class="empty">${esc(e.message)}</p>`}
 }
 function openDetail(id){window.location.href="/title/"+encodeURIComponent(id);}
+async function loadOfficialProviders(id){
+ const host=$("#officialProvidersContent");if(!host)return;
+ try{
+  const data=await api("/api/titles/"+encodeURIComponent(id)+"/watch-providers");
+  if(!data.available||!data.providers){
+   host.innerHTML='<p class="provider-empty">لم نعثر حاليًا على منصات مشاهدة مسجلة لهذا العمل في مصر.</p>';
+   return;
+  }
+  const groups=[
+   ["flatrate","اشتراك"],
+   ["free","مجاني"],
+   ["ads","مجاني بإعلانات"],
+   ["rent","استئجار"],
+   ["buy","شراء"]
+  ];
+  const sections=groups.map(([key,label])=>{
+   const items=Array.isArray(data.providers[key])?data.providers[key]:[];
+   if(!items.length)return "";
+   return '<section class="provider-group"><h3>'+label+'</h3><div class="provider-grid">'+items.map(p=>{
+    const logo=p.logo_path?"https://image.tmdb.org/t/p/w92"+p.logo_path:"";
+    return '<div class="provider-item">'+(logo?'<img loading="lazy" src="'+esc(logo)+'" alt="">':'<span class="provider-logo-fallback">▶</span>')+'<span>'+esc(p.provider_name||"منصة مشاهدة")+'</span></div>';
+   }).join("")+'</div></section>';
+  }).join("");
+  const safeLink=typeof data.link==="string"&&data.link.startsWith("https://")?data.link:"";
+  host.innerHTML=sections+(safeLink?'<a class="provider-source-link" href="'+esc(safeLink)+'" target="_blank" rel="noopener noreferrer">شاهد خيارات المشاهدة والتفاصيل على JustWatch ↗</a>':"")+'<p class="provider-attribution">بيانات التوفر مقدمة من JustWatch عبر TMDB. التوفر قد يتغير حسب البلد والوقت.</p>';
+ }catch(error){
+  host.innerHTML='<p class="provider-empty">تعذر تحميل منصات المشاهدة الآن. جرّب مرة أخرى لاحقًا.</p>';
+ }
+}
+
 async function renderStandaloneDetail(id){
  document.body.classList.add("standalone-title-page");
  const host=$("#standaloneDetail");host.classList.remove("hidden");host.innerHTML='<div class="loading">جاري تحميل تفاصيل العمل...</div>';
@@ -57,9 +87,9 @@ async function renderStandaloneDetail(id){
    '<div class="standalone-meta"><span class="score">★ '+Number(t.rating||0).toFixed(1)+' / 10</span><span>'+esc(t.year||"—")+'</span><span>'+esc(t.country||"")+'</span><span>'+esc(t.category||"")+'</span></div>'+
    '<div class="standalone-stats">'+stats+'</div><p class="standalone-overview">'+esc(t.description||"لا يوجد وصف متاح حاليًا.")+'</p><button class="primary" id="detailFav">♡ أضف إلى قائمتي</button></div></div></section>'+
    '<div class="standalone-content"><section class="credits-panel"><h2>طاقم العمل</h2>'+credit("أبطال العمل",t.cast_members)+credit("الإخراج",t.directors)+credit("التأليف والسيناريو",t.writers)+credit("الإنتاج",t.producers)+credit("شركات الإنتاج",companies)+'</section>'+
-   '<div class="server-panels"><section class="watch-panel"><h2>المشاهدة والمنصات الرسمية</h2><div class="watch-server-list">'+servers(t.watch_servers,t.watch_url,"المشاهدة",true)+'</div></section>'+
+   '<div class="server-panels"><section class="watch-panel official-providers-panel"><h2>متاح للمشاهدة في مصر</h2><p class="provider-region">البلد: مصر</p><div id="officialProvidersContent" aria-live="polite"><p class="provider-empty">جاري البحث عن منصات المشاهدة...</p></div></section><section class="watch-panel"><h2>المشاهدة والمنصات الرسمية</h2><div class="watch-server-list">'+servers(t.watch_servers,t.watch_url,"المشاهدة",true)+'</div></section>'+
    '<section class="watch-panel"><h2>التحميل المصرّح به</h2><p class="server-disclaimer">تظهر هنا روابط التنزيل التي يضيفها مدير الموقع بإذن أصحاب الحقوق فقط.</p><div class="watch-server-list">'+servers(t.download_servers,t.download_url,"التحميل")+'</div></section></div></div>';
-  $("#detailFav").onclick=()=>toggleFavorite(id,$("#detailFav"));if(token)api("/api/history/"+id,{method:"POST"}).catch(()=>{});
+  loadOfficialProviders(id);$("#detailFav").onclick=()=>toggleFavorite(id,$("#detailFav"));if(token)api("/api/history/"+id,{method:"POST"}).catch(()=>{});
  }catch(error){host.innerHTML='<div class="empty"><h2>تعذر تحميل العمل</h2><p>'+esc(error.message)+'</p><a class="primary" href="/#catalog">العودة للمكتبة</a></div>';}
 }
 
