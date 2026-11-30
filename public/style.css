@@ -274,3 +274,17 @@
 .player-frame{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:8px;background:#000}
 .player-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .server-disclaimer{color:var(--muted);font-size:11px;line-height:1.8;margin:-8px 0 13px}
+
+
+/* Egypt streaming providers (JustWatch data via TMDB) */
+.provider-region{margin:-9px 0 14px;color:var(--muted);font-size:11px}
+.provider-group{margin:13px 0}
+.provider-group h3{font-size:13px;color:#e8edf5;margin:0 0 9px}
+.provider-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.provider-item{display:flex;align-items:center;gap:9px;min-width:0;padding:9px;background:#0b1019;border:1px solid #ffffff16;border-radius:9px;font-size:12px}
+.provider-item img,.provider-logo-fallback{width:38px;height:38px;flex:none;object-fit:cover;border-radius:8px;background:#182130}
+.provider-logo-fallback{display:grid;place-items:center;color:var(--accent)}
+.provider-empty{padding:12px;background:#0b1019;border:1px dashed #394252;border-radius:9px;color:var(--muted);font-size:12px;line-height:1.9}
+.provider-source-link{display:inline-block;margin-top:12px;color:var(--accent);font-size:12px;text-decoration:underline}
+.provider-attribution{margin:11px 0 0;color:var(--muted);font-size:10px;line-height:1.8}
+@media(max-width:420px){.provider-grid{grid-template-columns:1fr}}
