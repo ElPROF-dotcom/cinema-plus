@@ -96,16 +96,24 @@
   </section>
 
   <section class="feature-strip"><div><span class="eyebrow">CINEMA PLUS</span><h2>ليلتك تستاهل <em>فيلم حلو.</em></h2><p>مكتبة منظمة تساعدك تكتشف عملك القادم.</p></div><a href="#catalog" class="text-link">تصفح المكتبة <b>←</b></a></section>
+
+  <section class="member-club" id="memberClub">
+    <div class="section-head"><div><span class="eyebrow">CINEMA PLUS MEMBERS</span><h2>نادي <em>الأعضاء</em></h2><p class="club-intro">اكتشف عملك القادم، شارك في تحدي اليوم، واجمع النقاط.</p></div><button class="outline" id="clubRefresh">تحديث البيانات</button></div>
+    <div class="club-grid">
+      <article class="club-card"><span class="club-icon">🎲</span><h3>اختارلي فيلم</h3><p>سيب الاختيار علينا واكتشف فيلمًا من المكتبة.</p><div class="club-controls"><select id="randomKind"><option value="">الكل</option><option value="movie">أفلام</option><option value="series">مسلسلات</option></select><button class="primary" id="randomPick">اختار عشوائي</button></div><div id="randomResult" class="club-result">اضغط لاكتشاف عمل عشوائي.</div></article>
+      <article class="club-card"><span class="club-icon">🧠</span><h3>تحدي اليوم</h3><p>جاوب صح واكسب 10 نقاط. محاولة واحدة يوميًا.</p><div id="dailyQuiz" class="club-result">جاري تحميل التحدي...</div></article>
+      <article class="club-card"><span class="club-icon">🏆</span><h3>لوحة الصدارة</h3><p>شوف ترتيبك وسط أعضاء CINEMA PLUS.</p><div id="clubLeaderboard" class="club-result">جاري تحميل الترتيب...</div></article>
+      <article class="club-card"><span class="club-icon">🎁</span><h3>السحب المجاني</h3><p>اشترك مرة واحدة في سحب الشهر بدون أي رسوم أو شراء.</p><button class="primary" id="drawEnter">اشترك في السحب المجاني</button><div id="drawStatus" class="club-result"></div></article>
+    </div>
+    <div class="club-profile" id="clubProfile">جاري تحميل ملف العضو...</div>
+  </section>
 </main>
 <div id="standaloneDetail" class="standalone-detail hidden"></div>
 <footer><a class="brand" href="/"><span class="brand-mark">C</span><span>CINEMA <b>PLUS</b></span></a><p>© <span id="yearNow"></span> CINEMA PLUS. جميع الحقوق محفوظة.</p><small>الموقع كتالوج تجريبي؛ أضف فقط المحتوى وروابط المشاهدة أو التحميل المصرح بها.</small></footer>
 
 <div class="modal hidden" id="detailModal"><div class="modal-backdrop" data-close></div><div class="modal-box detail-box"><button class="close" data-close>×</button><div id="detailContent"></div></div></div>
 <div class="modal hidden" id="authModal"><div class="modal-backdrop" data-close></div><div class="modal-box auth-box"><button class="close" data-close>×</button><div class="auth-brand">CINEMA <b>PLUS</b></div><h2 id="authTitle">أهلاً بعودتك</h2><p class="sub" id="authSub">سجّل دخولك لمتابعة قائمتك.</p>
-  <div class="auth-methods"><button type="button" class="auth-method active" id="emailMethod">البريد الإلكتروني</button><button type="button" class="auth-method" id="phoneMethod">رقم الموبايل SMS</button></div>
-  <div id="emailAuthPanel"><form id="authForm"><div id="nameField" class="field hidden"><label>الاسم</label><input name="name" autocomplete="name"></div><div class="field"><label>البريد الإلكتروني</label><input name="email" type="email" required autocomplete="email"></div><div class="field"><label>كلمة المرور</label><input name="password" type="password" minlength="8" required autocomplete="current-password"></div><button class="primary full" id="authSubmit">تسجيل الدخول</button></form>
-  <p class="switch-auth" id="switchAuth">ليس لديك حساب؟ <button>إنشاء حساب</button></p></div>
-  <div id="phoneAuthPanel" class="hidden"><div id="phoneNameField" class="field"><label>الاسم (للحساب الجديد)</label><input id="phoneName" autocomplete="name" placeholder="اسمك"></div><div class="field"><label>رقم الموبايل المصري</label><input id="phoneNumber" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx"></div><div id="phoneCodeField" class="field hidden"><label>كود التحقق المرسل برسالة SMS</label><input id="phoneCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></div><button class="primary full" id="phoneSendCode" type="button">إرسال كود التحقق</button><button class="outline full hidden" id="phoneVerifyCode" type="button">تأكيد الكود وإنشاء الدخول</button><p class="switch-auth"><button type="button" id="phoneModeToggle">لديك حساب؟ تسجيل الدخول</button></p></div>
+  <div id="emailAuthPanel"><form id="authForm"><div id="nameField" class="field hidden"><label>الاسم</label><input name="name" autocomplete="name"></div><div class="field"><label>البريد الإلكتروني</label><input name="email" type="email" required autocomplete="email"></div><div class="field"><label>كلمة المرور</label><input name="password" type="password" minlength="8" required autocomplete="current-password"></div><button class="primary full" id="authSubmit">تسجيل الدخول</button></form><p class="switch-auth" id="switchAuth">ليس لديك حساب؟ <button>إنشاء حساب</button></p></div>
   <p class="form-error" id="authError"></p>
 </div></div>
 <div class="modal hidden" id="adminModal"><div class="modal-backdrop" data-close></div><div class="modal-box admin-box"><button class="close" data-close>×</button><h2>لوحة التحكم</h2><p class="sub">إدارة الأفلام والمسلسلات وروابط المحتوى المرخص.</p><section class="tmdb-import">
