@@ -170,7 +170,7 @@ async function loadExploreLibrary(){
     const {titles}=await api("/api/titles?sort=new");
     exploreLibraryTitles=Array.isArray(titles)?titles:[];
     const countries=[...new Set(exploreLibraryTitles.flatMap(item=>countryTokens(item.country)))].sort((a,b)=>a.localeCompare(b,"ar"));
-    $("#worldCountry").innerHTML='<option value="">كل دول الإنتاج</option>'+countries.map(country=>'<option value="'+esc(country)+'">'+esc(country)+'</option>').join("");
+    $("#worldCountry").innerHTML='<option value="">كل دول الإنتاج</option>'+countries.map(country=>{let label=country;try{if(/^[A-Z]{2}$/.test(country))label=new Intl.DisplayNames(["ar"],{type:"region"}).of(country)||country}catch{}return '<option value="'+esc(country)+'">'+esc(label)+'</option>'}).join("");
     const decades=[...new Set(exploreLibraryTitles.map(item=>Number(item.year)).filter(year=>Number.isInteger(year)&&year>=1900&&year<=2100).map(year=>Math.floor(year/10)*10))].sort((a,b)=>b-a);
     $("#timeDecade").innerHTML='<option value="">كل العقود المتاحة</option>'+decades.map(decade=>'<option value="'+decade+'">'+(decade===2000?"الألفينات":decade===2010?"العقد الثاني من الألفينات":decade===2020?"العقد الحالي":decade===1970?"السبعينيات":decade===1980?"الثمانينيات":decade===1990?"التسعينيات":decade+"s")+' ('+decade+'–'+(decade+9)+')</option>').join("");
     renderCountryExplore();
