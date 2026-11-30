@@ -271,6 +271,8 @@ async function toggleFavorite(id,button){
   try{const {favorite}=await api("/api/favorites/"+id,{method:"POST"});if(button)button.classList.toggle("on",favorite);toast(favorite?"تمت الإضافة إلى قائمتك":"تم الحذف من قائمتك")}catch(e){toast(e.message)}
 }
 function openAuth(){authMode="login";renderAuth();showModal("authModal")}
+// اربط زر الدخول فور تحميل الصفحة، ولا تنتظر استجابة /api/me.
+$("#accountBtn").onclick=openAuth;
 function renderAuth(){
   $("#authTitle").textContent=authMode==="login"?"أهلاً بعودتك":"أنشئ حسابك";
   $("#authSub").textContent=authMode==="login"?"سجّل دخولك لمتابعة قائمتك.":"انضم إلى CINEMA PLUS واحفظ اختياراتك.";
