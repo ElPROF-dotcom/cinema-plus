@@ -338,7 +338,7 @@ function normalizeEgyptPhone(value) {
   if (/^01[0125]\\d{8}$/.test(phone)) phone = "+20" + phone.slice(1);
   else if (/^201[0125]\\d{8}$/.test(phone)) phone = "+" + phone;
   if (!/^\\+201[0125]\\d{8}$/.test(phone)) {
-    throw new Error("أدخل رقم موبايل مصري صحيح يبدأ بـ 01.");
+    const error = new Error("أدخل رقم موبايل مصري صحيح يبدأ بـ 01.");\n    error.status = 400;\n    throw error;
   }
   return phone;
 }
