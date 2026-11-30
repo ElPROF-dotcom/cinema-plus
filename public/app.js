@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 let token = localStorage.getItem("cp_token") || "";
-let currentUser = null, activeKind = "", allTitles = [], authMode = "login", editingId = null;
+let currentUser = null, activeKind = "", allTitles = [], authMode = "login", editingId = null, phoneAuthMode = "register", phoneChallengeStarted = false;
 const fallbackPoster = "https://images.unsplash.com/photo-1489599849927-2ee91c9b7c2d?auto=format&fit=crop&w=600&q=80";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(url, options={}) {
@@ -303,7 +303,29 @@ function renderAuth(){
   $("#switchAuth").innerHTML=authMode==="login"?'ليس لديك حساب؟ <button>إنشاء حساب</button>':'لديك حساب بالفعل؟ <button>تسجيل الدخول</button>';
   $("#switchAuth button").onclick=()=>{authMode=authMode==="login"?"register":"login";renderAuth()};
   $("#authError").textContent="";
+  phoneChallengeStarted=false;
+  $("#phoneCodeField").classList.add("hidden");$("#phoneVerifyCode").classList.add("hidden");$("#phoneSendCode").classList.remove("hidden");
+  $("#phoneNameField").classList.toggle("hidden",phoneAuthMode==="login");
 }
+$("#emailMethod").onclick=()=>{ $("#emailMethod").classList.add("active");$("#phoneMethod").classList.remove("active");$("#emailAuthPanel").classList.remove("hidden");$("#phoneAuthPanel").classList.add("hidden");$("#authError").textContent="";};
+$("#phoneMethod").onclick=()=>{ $("#phoneMethod").classList.add("active");$("#emailMethod").classList.remove("active");$("#phoneAuthPanel").classList.remove("hidden");$("#emailAuthPanel").classList.add("hidden");$("#authError").textContent="";};
+$("#phoneModeToggle").onclick=()=>{phoneAuthMode=phoneAuthMode==="register"?"login":"register";phoneChallengeStarted=false;$("#phoneNameField").classList.toggle("hidden",phoneAuthMode==="login");$("#phoneModeToggle").textContent=phoneAuthMode==="register"?"لديك حساب؟ تسجيل الدخول":"ليس لديك حساب؟ إنشاء حساب";$("#phoneCodeField").classList.add("hidden");$("#phoneVerifyCode").classList.add("hidden");$("#phoneSendCode").classList.remove("hidden");};
+$("#phoneSendCode").onclick=async()=>{
+  const phone=$("#phoneNumber").value.trim(),name=$("#phoneName").value.trim();
+  $("#authError").textContent="";
+  try{
+    const data=await api("/api/auth/phone/start",{method:"POST",body:JSON.stringify({phone,name,mode:phoneAuthMode})});
+    phoneChallengeStarted=true;$("#phoneCodeField").classList.remove("hidden");$("#phoneVerifyCode").classList.remove("hidden");$("#phoneSendCode").classList.add("hidden");toast(data.message||"تم إرسال كود التحقق.");
+  }catch(err){$("#authError").textContent=err.message}
+};
+$("#phoneVerifyCode").onclick=async()=>{
+  const phone=$("#phoneNumber").value.trim(),name=$("#phoneName").value.trim(),code=$("#phoneCode").value.trim();
+  $("#authError").textContent="";
+  try{
+    const data=await api("/api/auth/phone/verify",{method:"POST",body:JSON.stringify({phone,name,code,mode:phoneAuthMode})});
+    token=data.token;currentUser=data.user;localStorage.setItem("cp_token",token);closeModals();updateAccount();toast("تم تأكيد رقمك، أهلاً بك في CINEMA PLUS");
+  }catch(err){$("#authError").textContent=err.message}
+};
 $("#authForm").addEventListener("submit",async e=>{
   e.preventDefault();const fd=new FormData(e.currentTarget),body=Object.fromEntries(fd.entries());
   try{
