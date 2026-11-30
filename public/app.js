@@ -21,6 +21,39 @@ function card(t){return `<article class="movie-card" data-id="${t.id}">
  <span class="rating">★ ${Number(t.rating||0).toFixed(1)}</span><span class="kind-tag">${t.kind==="movie"?"فيلم":"مسلسل"}</span>
  <button class="favorite-toggle" data-fav="${t.id}" aria-label="إضافة للمفضلة">♡</button></div>
  <div class="card-info"><h3>${esc(t.title)}</h3><p>${esc(t.category||"أخرى")} · ${esc(t.year||"—")} · ${esc(t.country||"")}</p></div></article>`}
+function bindMovieCards(root){
+  root.querySelectorAll(".movie-card").forEach(c=>c.addEventListener("click",e=>{
+    if(e.target.closest("[data-fav]"))return;
+    window.location.href="/title/"+encodeURIComponent(c.dataset.id);
+  }));
+  root.querySelectorAll("[data-fav]").forEach(b=>b.addEventListener("click",e=>{
+    e.stopPropagation();
+    toggleFavorite(b.dataset.fav,b);
+  }));
+}
+async function loadDiscovery(){
+  const shelves=[
+    ["trending_movies","trendingMoviesSection","trendingMoviesGrid"],
+    ["latest_movies","latestMoviesSection","latestMoviesGrid"],
+    ["trending_series","trendingSeriesSection","trendingSeriesGrid"],
+    ["latest_series","latestSeriesSection","latestSeriesGrid"]
+  ];
+  try{
+    const {groups}=await api("/api/discovery");
+    for(const [key,sectionId,gridId] of shelves){
+      const section=document.getElementById(sectionId);
+      const grid=document.getElementById(gridId);
+      const titles=Array.isArray(groups?.[key])?groups[key]:[];
+      if(!section||!grid)continue;
+      grid.innerHTML=titles.map(card).join("");
+      section.classList.toggle("hidden",titles.length===0);
+      bindMovieCards(grid);
+    }
+  }catch(error){
+    shelves.forEach(([,sectionId])=>document.getElementById(sectionId)?.classList.add("hidden"));
+    console.warn("Homepage discovery unavailable:",error.message);
+  }
+}
 async function loadCategories(){try{const {categories}=await api("/api/categories");$("#category").innerHTML='<option value="">كل التصنيفات</option>'+categories.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("")}catch{}}
 async function loadTitles(){
   const q=$("#search").value.trim(), category=$("#category").value, sort=$("#sort").value;
@@ -30,8 +63,7 @@ async function loadTitles(){
     const {titles}=await api("/api/titles?"+p.toString());allTitles=titles;
     $("#grid").innerHTML=titles.map(card).join("");$("#empty").classList.toggle("hidden",titles.length>0);
     if(!titles.length)$("#grid").innerHTML="";
-    $$(".movie-card").forEach(c=>c.addEventListener("click",e=>{if(e.target.closest("[data-fav]"))return;window.location.href="/title/"+encodeURIComponent(c.dataset.id)}));
-    $$("[data-fav]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();toggleFavorite(b.dataset.fav,b)}));
+    bindMovieCards($("#grid"));
   }catch(e){$("#grid").innerHTML=`<p class="empty">${esc(e.message)}</p>`}
 }
 function openDetail(id){window.location.href="/title/"+encodeURIComponent(id);}
@@ -274,4 +306,4 @@ $("#search").addEventListener("input",()=>loadTitles());$("#category").addEventL
 $$("[data-kind]").forEach(a=>a.addEventListener("click",()=>{activeKind=a.dataset.kind;$$("[data-kind]").forEach(x=>x.classList.toggle("active",x===a));$$(".chip").forEach(x=>x.classList.toggle("selected",x.dataset.filter===activeKind));loadTitles()}));
 $$(".chip").forEach(b=>b.addEventListener("click",()=>{activeKind=b.dataset.filter;$$(".chip").forEach(x=>x.classList.toggle("selected",x===b));loadTitles()}));
 $("#yearNow").textContent=new Date().getFullYear();
-(async()=>{await initUser();const parts=location.pathname.split("/").filter(Boolean);const id=parts.length===2&&["title","movie"].includes(parts[0])?Number(parts[1]):0;if(Number.isSafeInteger(id)&&id>0){await renderStandaloneDetail(id);return;}await loadCategories();await loadTitles();})();
+(async()=>{await initUser();const parts=location.pathname.split("/").filter(Boolean);const id=parts.length===2&&["title","movie"].includes(parts[0])?Number(parts[1]):0;if(Number.isSafeInteger(id)&&id>0){await renderStandaloneDetail(id);return;}await loadCategories();await Promise.all([loadTitles(),loadDiscovery()]);})();
