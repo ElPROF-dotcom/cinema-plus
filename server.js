@@ -619,7 +619,7 @@ async function resolveMissingTmdbId(title) {
     });
     if (match?.id) {
       const saved = await pool.query(
-        "UPDATE titles SET tmdb_id = $1 WHERE id = $2 AND tmdb_id IS NULL RETURNING tmdb_id",
+        "UPDATE titles SET tmdb_id = $1 WHERE id = $2 AND (tmdb_id IS NULL OR tmdb_id <> $1) RETURNING tmdb_id",
         [match.id, title.id]
       );
       return Number(saved.rows[0]?.tmdb_id || match.id);
