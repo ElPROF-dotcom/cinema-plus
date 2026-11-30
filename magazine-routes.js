@@ -96,7 +96,7 @@ module.exports = function registerMagazine(app, pool, auth, admin, asyncRoute, p
     const cards=result.rows.map(a=>'<a class="magazine-card" href="/magazine/'+encodeURIComponent(a.slug)+'">'+(a.cover_image?'<img src="'+esc(a.cover_image)+'" alt="'+esc(a.title)+'">':'<div class="magazine-card-placeholder">C+</div>')+'<div class="magazine-card-body"><span>'+esc(a.category)+'</span><h3>'+esc(a.title)+'</h3><p>'+esc(a.excerpt)+'</p></div></a>').join("");
     const description="مراجعات وترشيحات ومقارنات وملفات أصلية عن الأفلام وصناع السينما.";
     const tags=metadata("مجلة CINEMA PLUS | مقالات سينمائية",description,siteUrl+"/magazine","","website");
-    const page=base.replace("</head>",tags+"</head>").replace('<div class="magazine-grid" id="magazineLatest"><p class="loading">جاري تحميل المقالات...</p></div>','<div class="magazine-grid" id="magazineLatest">'+cards+'</div>');
+    const page=base.replace(/<title>[\\s\\S]*?<\\/title>/,"<title>مجلة CINEMA PLUS | مقالات سينمائية</title>").replace("</head>",tags+"</head>").replace('<div class="magazine-grid" id="magazineLatest"><p class="loading">جاري تحميل المقالات...</p></div>','<div class="magazine-grid" id="magazineLatest">'+cards+'</div>');
     res.type("html").send(page);
   }));
   app.get("/magazine/:slug",asyncRoute(async(req,res)=>{
