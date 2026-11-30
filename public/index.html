@@ -21,38 +21,15 @@
   </div>
 </header>
 <main>
-  <section class="hero trending-hero" id="hero" aria-label="أفلام تريند">
-    <div class="hero-backdrop" id="trendingHeroBackdrop"></div>
+  <section class="hero" id="hero">
     <div class="hero-shade"></div>
-    <div class="hero-content" id="trendingHeroContent" aria-live="polite">
-      <span class="eyebrow"><i></i> CINEMA PLUS ORIGINAL PICKS</span>
-      <h1>أقوى أفلام <em>التريند</em></h1>
-      <p>بنختار لك الأعمال الأكثر رواجًا حول العالم، وتتجدد القائمة تلقائيًا.</p>
-      <div class="hero-buttons"><a class="primary" href="#catalog">اكتشف المكتبة <b>←</b></a></div>
+    <div class="hero-content">
+      <span class="eyebrow"><i></i> عالمك السينمائي في مكان واحد</span>
+      <h1>كل الحكايات<br><em>تبدأ من هنا.</em></h1>
+      <p>اكتشف عالماً من الأفلام والمسلسلات. ابحث، أضف إلى قائمتك، وتابع ما تحب.</p>
+      <div class="hero-buttons"><a class="primary" href="#catalog">اكتشف المحتوى <b>←</b></a><button class="outline" id="heroFeatured">⭐ المميز</button></div>
     </div>
-    <div class="trending-hero-footer">
-      <div class="hero-slide-meta"><span class="live-dot"></span><span>الأكثر رواجًا الآن</span><b id="trendingHeroCounter">01 / 01</b></div>
-      <div class="hero-controls">
-        <button type="button" id="trendingHeroPrev" aria-label="الفيلم السابق">‹</button>
-        <div class="hero-dots" id="trendingHeroDots"></div>
-        <button type="button" id="trendingHeroNext" aria-label="الفيلم التالي">›</button>
-        <button type="button" id="trendingHeroPause" aria-label="إيقاف التبديل التلقائي" title="إيقاف التبديل التلقائي">Ⅱ</button>
-      </div>
-    </div>
-    <div class="hero-progress"><span id="trendingHeroProgress"></span></div>
-  </section>
-
-  <section class="content-section" id="catalog">
-    <div class="section-head">
-      <div><span class="eyebrow muted">اختار حكايتك</span><h2 id="sectionTitle">اكتشف <em>المحتوى</em></h2></div>
-      <div class="filters">
-        <select id="category"><option value="">كل التصنيفات</option></select>
-        <select id="sort"><option value="new">الأحدث</option><option value="rating">الأعلى تقييماً</option><option value="old">الأقدم</option></select>
-      </div>
-    </div>
-    <div class="chips"><button class="chip selected" data-filter="">الكل</button><button class="chip" data-filter="movie">أفلام</button><button class="chip" data-filter="series">مسلسلات</button></div>
-    <div class="grid" id="grid"><div class="loading">جاري تحميل المحتوى...</div></div>
-    <p class="empty hidden" id="empty">لا توجد نتائج مطابقة لبحثك.</p>
+    <div class="hero-note"><span>01</span><div><b>اختيارات تستحق المشاهدة</b><small>تجربة سينمائية بتصميم جديد</small></div></div>
   </section>
 
   <section class="content-section discovery-section hidden" id="trendingMoviesSection">
@@ -72,6 +49,18 @@
     <div class="grid" id="latestSeriesGrid"></div>
   </section>
 
+  <section class="content-section" id="catalog">
+    <div class="section-head">
+      <div><span class="eyebrow muted">اختار حكايتك</span><h2 id="sectionTitle">اكتشف <em>المحتوى</em></h2></div>
+      <div class="filters">
+        <select id="category"><option value="">كل التصنيفات</option></select>
+        <select id="sort"><option value="new">الأحدث</option><option value="rating">الأعلى تقييماً</option><option value="old">الأقدم</option></select>
+      </div>
+    </div>
+    <div class="chips"><button class="chip selected" data-filter="">الكل</button><button class="chip" data-filter="movie">أفلام</button><button class="chip" data-filter="series">مسلسلات</button></div>
+    <div class="grid" id="grid"><div class="loading">جاري تحميل المحتوى...</div></div>
+    <p class="empty hidden" id="empty">لا توجد نتائج مطابقة لبحثك.</p>
+  </section>
 
   <section class="feature-strip"><div><span class="eyebrow">CINEMA PLUS</span><h2>ليلتك تستاهل <em>فيلم حلو.</em></h2><p>مكتبة منظمة تساعدك تكتشف عملك القادم.</p></div><a href="#catalog" class="text-link">تصفح المكتبة <b>←</b></a></section>
 </main>
@@ -106,15 +95,6 @@
   <div class="credits-refresh-tools"><button class="outline" id="tmdbCreditsRefresh" type="button">تحديث طاقم العمل للأعمال الموجودة</button><p id="tmdbCreditsStatus" class="sub" aria-live="polite">يحدّث بيانات الممثلين والإخراج والتأليف دون تكرار الاستيراد.</p></div>
   <div id="tmdbResults" class="tmdb-results" aria-live="polite"></div>
   <p id="tmdbError" class="form-error"></p>
-</section>
-<section class="library-restore-tools">
-  <h3>استعادة المكتبة من نسخة احتياطية</h3>
-  <p class="sub">اختر ملف النسخة الاحتياطية JSON أو TXT لاستعادة الأفلام والمسلسلات. لن يتم حذف أي محتوى موجود أو استبدال بياناته المعبأة.</p>
-  <div class="tmdb-search">
-    <input id="libraryBackupFile" type="file" accept=".json,.txt,application/json,text/plain">
-    <button class="primary" id="restoreLibraryButton" type="button">استعادة المكتبة</button>
-  </div>
-  <p id="libraryRestoreStatus" class="sub" aria-live="polite"></p>
 </section>
 <form id="titleForm" class="admin-form">
   <input type="hidden" name="id"><div class="field"><label>اسم العمل *</label><input name="title" required></div><div class="field"><label>الاسم الأصلي</label><input name="original_title"></div>
