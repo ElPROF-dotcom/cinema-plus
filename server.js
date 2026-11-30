@@ -125,87 +125,75 @@ async function initializeDatabase() {
       ON titles(tmdb_id, kind) WHERE tmdb_id IS NOT NULL;
   `);
 
+  // Keep the bundled recovery library self-healing: every deployment/startup
+  // inserts any missing snapshot records without requiring an admin upload.
+  const restoreFile = path.join(__dirname, "restore", "titles-2026-11-30.json");
+  let restoredFromBackup = false;
+  if (require("fs").existsSync(restoreFile)) {
+    const backup = JSON.parse(
+      await require("fs").promises.readFile(restoreFile, "utf8")
+    );
+    if (!Array.isArray(backup.titles) || backup.titles.length !== 889) {
+      throw new Error("Recovery snapshot failed validation.");
+    }
+
+    const columns = [
+      "id", "title", "original_title", "kind", "category", "country",
+      "year", "description", "poster", "backdrop", "rating", "featured",
+      "watch_url", "download_url"
+    ];
+
+    // PostgreSQL allows this batch size (889 x 14 = 12,446 parameters).
+    const values = [];
+    const tuples = backup.titles.map((item, index) => {
+      const record = [
+        Number(item.id), String(item.title || ""),
+        String(item.original_title || ""), String(item.kind || "movie"),
+        String(item.category || "أخرى"), String(item.country || ""),
+        Number(item.year) || null, String(item.description || ""),
+        String(item.poster || ""), String(item.backdrop || ""),
+        Number(item.rating) || 0, Boolean(item.featured),
+        String(item.watch_url || ""), String(item.download_url || "")
+      ];
+      if (!Number.isSafeInteger(record[0]) || !record[1] ||
+          !["movie", "series"].includes(record[3])) {
+        throw new Error("Recovery snapshot contains an invalid title.");
+      }
+      values.push(...record);
+      const offset = index * columns.length;
+      return "(" + record.map((_, i) => "$" + (offset + i + 1)).join(",") + ")";
+    });
+
+    const restored = await pool.query(
+      `INSERT INTO titles (${columns.join(",")})
+       VALUES ${tuples.join(",")}
+       ON CONFLICT (id) DO NOTHING`,
+      values
+    );
+    restoredFromBackup = restored.rowCount > 0;
+
+    await pool.query(
+      "INSERT INTO app_migrations(name) VALUES ($1) ON CONFLICT DO NOTHING",
+      ["restore-titles-backup-2026-11-30-v2-self-healing"]
+    );
+    await pool.query(
+      "SELECT setval(pg_get_serial_sequence('titles', 'id'), " +
+      "GREATEST((SELECT COALESCE(MAX(id), 1) FROM titles), 1))"
+    );
+
+    const published = await pool.query(
+      "SELECT COUNT(*)::int AS count FROM titles WHERE status = 'published'"
+    );
+    console.log(
+      "Recovery library check: " + published.rows[0].count +
+      " published titles; inserted " + restored.rowCount +
+      " missing snapshot records."
+    );
+  }
+
   const { rows } = await pool.query(
     "SELECT COUNT(*)::int AS count FROM titles"
   );
-
-  let restoredFromBackup = false;
-  const restoreFile = path.join(__dirname, "restore", "titles-2026-11-30.json");
-  if (require("fs").existsSync(restoreFile)) {
-    const migrationName = "restore-titles-backup-2026-11-30-v1";
-    const applied = await pool.query(
-      "SELECT 1 FROM app_migrations WHERE name = $1",
-      [migrationName]
-    );
-
-    if (applied.rowCount === 0) {
-      const backup = JSON.parse(
-        await require("fs").promises.readFile(restoreFile, "utf8")
-      );
-      if (!Array.isArray(backup.titles) || backup.titles.length !== 889) {
-        throw new Error("Recovery snapshot failed validation.");
-      }
-
-      const columns = [
-        "id", "title", "original_title", "kind", "category", "country",
-        "year", "description", "poster", "backdrop", "rating", "featured",
-        "watch_url", "download_url"
-      ];
-      const values = [];
-      const tuples = backup.titles.map((item, index) => {
-        const record = [
-          Number(item.id), String(item.title || ""),
-          String(item.original_title || ""), String(item.kind || "movie"),
-          String(item.category || "أخرى"), String(item.country || ""),
-          Number(item.year) || null, String(item.description || ""),
-          String(item.poster || ""), String(item.backdrop || ""),
-          Number(item.rating) || 0, Boolean(item.featured),
-          String(item.watch_url || ""), String(item.download_url || "")
-        ];
-        if (!Number.isSafeInteger(record[0]) || !record[1] ||
-            !["movie", "series"].includes(record[3])) {
-          throw new Error("Recovery snapshot contains an invalid title.");
-        }
-        values.push(...record);
-        const offset = index * columns.length;
-        return "(" + record.map((_, i) => "$" + (offset + i + 1)).join(",") + ")";
-      });
-
-      await pool.query(
-        `INSERT INTO titles (${columns.join(",")})
-         VALUES ${tuples.join(",")}
-         ON CONFLICT (id) DO UPDATE SET
-           title = EXCLUDED.title,
-           original_title = EXCLUDED.original_title,
-           kind = EXCLUDED.kind,
-           category = EXCLUDED.category,
-           country = EXCLUDED.country,
-           year = EXCLUDED.year,
-           description = EXCLUDED.description,
-           poster = EXCLUDED.poster,
-           backdrop = EXCLUDED.backdrop,
-           rating = EXCLUDED.rating,
-           featured = EXCLUDED.featured,
-           watch_url = CASE WHEN EXCLUDED.watch_url <> ''
-                            THEN EXCLUDED.watch_url ELSE titles.watch_url END,
-           download_url = CASE WHEN EXCLUDED.download_url <> ''
-                               THEN EXCLUDED.download_url ELSE titles.download_url END,
-           status = 'published'`,
-        values
-      );
-
-      await pool.query(
-        "INSERT INTO app_migrations(name) VALUES ($1) ON CONFLICT DO NOTHING",
-        [migrationName]
-      );
-      await pool.query(
-        "SELECT setval(pg_get_serial_sequence('titles', 'id'), " +
-        "GREATEST((SELECT COALESCE(MAX(id), 1) FROM titles), 1))"
-      );
-      restoredFromBackup = true;
-      console.log("Restored 889 titles from the verified recovery snapshot.");
-    }
-  }
 
   if (rows[0].count === 0 && !restoredFromBackup) {
     const samples = [
