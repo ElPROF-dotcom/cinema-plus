@@ -110,6 +110,12 @@ async function initializeDatabase() {
     ALTER TABLE titles ADD COLUMN IF NOT EXISTS seasons_count INTEGER;
     ALTER TABLE titles ADD COLUMN IF NOT EXISTS episodes_count INTEGER;
     ALTER TABLE titles ADD COLUMN IF NOT EXISTS metadata_updated_at TIMESTAMPTZ;
+    ALTER TABLE titles ADD COLUMN IF NOT EXISTS discovery_tags TEXT[] NOT NULL DEFAULT '{}';
+    CREATE INDEX IF NOT EXISTS idx_titles_discovery_tags ON titles USING GIN(discovery_tags);
+    CREATE TABLE IF NOT EXISTS tmdb_discovery_cache (
+      cache_key TEXT PRIMARY KEY,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
     CREATE UNIQUE INDEX IF NOT EXISTS idx_titles_tmdb_unique
       ON titles(tmdb_id, kind) WHERE tmdb_id IS NOT NULL;
   `);
@@ -857,6 +863,131 @@ async function tmdbRequest(endpoint) {
   }
   return data;
 }
+
+// مزامنة أقسام التريند والأحدث تلقائيًا من TMDB إلى Neon كل 6 ساعات.
+async function syncDiscoveryData() {
+  const client = await pool.connect();
+  let locked = false;
+  try {
+    const lockResult = await client.query(
+      "SELECT pg_try_advisory_lock(927451) AS locked"
+    );
+    locked = Boolean(lockResult.rows[0]?.locked);
+    if (!locked) return;
+
+    const cached = await client.query(
+      "SELECT updated_at FROM tmdb_discovery_cache WHERE cache_key = 'homepage'"
+    );
+    const lastUpdated = cached.rows[0]?.updated_at
+      ? new Date(cached.rows[0].updated_at).getTime()
+      : 0;
+    if (lastUpdated && Date.now() - lastUpdated < 6 * 60 * 60 * 1000) return;
+
+    const feeds = [
+      { tag: "trending_movies", kind: "movie", endpoint: "trending/movie/week?language=ar-SA" },
+      { tag: "latest_movies", kind: "movie", endpoint: "movie/now_playing?language=ar-SA&region=EG&page=1" },
+      { tag: "trending_series", kind: "series", endpoint: "trending/tv/week?language=ar-SA" },
+      { tag: "latest_series", kind: "series", endpoint: "tv/on_the_air?language=ar-SA&page=1" }
+    ];
+    const responses = await Promise.all(feeds.map(feed => tmdbRequest(feed.endpoint)));
+
+    for (let index = 0; index < feeds.length; index++) {
+      const feed = feeds[index];
+      const items = (responses[index].results || []).slice(0, 20);
+
+      await client.query(
+        "UPDATE titles SET discovery_tags = array_remove(discovery_tags, $1) WHERE $1 = ANY(discovery_tags)",
+        [feed.tag]
+      );
+
+      for (const item of items) {
+        const title = item.title || item.name || "";
+        if (!title || !item.id) continue;
+        const releaseDate = item.release_date || item.first_air_date || "";
+        const poster = item.poster_path
+          ? "https://image.tmdb.org/t/p/w500" + item.poster_path : "";
+        const backdrop = item.backdrop_path
+          ? "https://image.tmdb.org/t/p/w1280" + item.backdrop_path : "";
+        const country = Array.isArray(item.origin_country)
+          ? item.origin_country.join("، ") : "";
+
+        await client.query(
+          `INSERT INTO titles
+            (title, original_title, kind, category, country, year, description,
+             poster, backdrop, rating, featured, tmdb_id, discovery_tags)
+           VALUES ($1,$2,$3,'أخرى',$4,$5,$6,$7,$8,$9,FALSE,$10,ARRAY[$11]::text[])
+           ON CONFLICT (tmdb_id, kind) WHERE tmdb_id IS NOT NULL
+           DO UPDATE SET discovery_tags = CASE
+             WHEN $11 = ANY(titles.discovery_tags) THEN titles.discovery_tags
+             ELSE array_append(titles.discovery_tags, $11)
+           END`,
+          [
+            title,
+            item.original_title || item.original_name || title,
+            feed.kind,
+            country,
+            Number(releaseDate.slice(0, 4)) || null,
+            item.overview || "",
+            poster,
+            backdrop,
+            Math.max(0, Math.min(10, Number(item.vote_average) || 0)),
+            item.id,
+            feed.tag
+          ]
+        );
+      }
+    }
+
+    await client.query(
+      `INSERT INTO tmdb_discovery_cache(cache_key, updated_at)
+       VALUES ('homepage', CURRENT_TIMESTAMP)
+       ON CONFLICT (cache_key) DO UPDATE SET updated_at = CURRENT_TIMESTAMP`
+    );
+  } finally {
+    if (locked) {
+      await client.query("SELECT pg_advisory_unlock(927451)").catch(() => {});
+    }
+    client.release();
+  }
+}
+
+app.get("/api/discovery", asyncRoute(async (req, res) => {
+  try {
+    await syncDiscoveryData();
+  } catch (error) {
+    console.warn("TMDB discovery refresh failed; serving cached titles:", error.message);
+  }
+
+  const groups = {};
+  const feeds = [
+    ["trending_movies", "movie"],
+    ["latest_movies", "movie"],
+    ["trending_series", "series"],
+    ["latest_series", "series"]
+  ];
+  for (const [tag, kind] of feeds) {
+    const result = await pool.query(
+      `SELECT id, title, original_title, kind, category, country, year,
+              description, poster, backdrop, rating, featured, watch_url, download_url
+       FROM titles
+       WHERE status = 'published' AND kind = $2 AND $1 = ANY(discovery_tags)
+       ORDER BY rating DESC, year DESC NULLS LAST
+       LIMIT 20`,
+      [tag, kind]
+    );
+    groups[tag] = result.rows;
+  }
+
+  const cache = await pool.query(
+    "SELECT updated_at FROM tmdb_discovery_cache WHERE cache_key = 'homepage'"
+  );
+  res.set("Cache-Control", "public, max-age=300, stale-while-revalidate=3600");
+  res.json({
+    groups,
+    updated_at: cache.rows[0]?.updated_at || null,
+    source: "TMDB"
+  });
+}));
 
 // البحث عن فيلم أو مسلسل من داخل لوحة الأدمن
 app.get("/api/admin/tmdb/search", auth, admin, asyncRoute(async (req, res) => {
