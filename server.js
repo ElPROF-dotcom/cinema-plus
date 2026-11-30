@@ -593,9 +593,9 @@ app.get("/api/titles/:id", asyncRoute(async (req, res) => {
 function normalizeTitleForMatch(value) {
   return String(value || "")
     .normalize("NFKD")
-    .replace(/[\\u064B-\\u065F\\u0670]/g, "")
+    .replace(/[\u064B-\u065F\u0670]/g, "")
     .toLowerCase()
-    .replace(/[^\\p{L}\\p{N}]+/gu, "");
+    .replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
 async function resolveMissingTmdbId(title) {
