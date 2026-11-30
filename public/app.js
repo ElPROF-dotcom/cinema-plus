@@ -78,10 +78,12 @@ async function renderStandaloneDetail(id){
  const host=$("#standaloneDetail");host.classList.remove("hidden");host.innerHTML='<div class="loading">جاري تحميل تفاصيل العمل...</div>';
  try{
   const data=await api("/api/titles/"+encodeURIComponent(id)),t=data.title;document.title=esc(t.title)+" | CINEMA PLUS";
+  const wikipediaUrl=name=>"https://ar.wikipedia.org/w/index.php?search="+encodeURIComponent(name);
   const people=items=>{if(!Array.isArray(items)||!items.length)return '<span class="credit-empty">غير متوفر حاليًا</span>';return items.map(person=>{
    const name=typeof person==="string"?person:(person.name||""),role=typeof person==="string"?"":(person.character||""),profile=typeof person==="string"?"":(person.profile||"");
    const image=profile?'<img class="credit-avatar" loading="lazy" src="'+esc(profile)+'" alt="">':"";
-   return '<span class="credit-person">'+image+'<span class="credit-person-info">'+esc(name)+(role?' <small>— '+esc(role)+'</small>':"")+'</span></span>';
+   const profileLink='<a class="credit-wikipedia-link" href="'+esc(wikipediaUrl(name))+'" target="_blank" rel="noopener noreferrer" title="ابحث عن '+esc(name)+' في ويكيبيديا">'+esc(name)+' <span aria-hidden="true">↗</span></a>';
+   return '<span class="credit-person">'+image+'<span class="credit-person-info">'+profileLink+(role?' <small>— '+esc(role)+'</small>':"")+'</span></span>';
   }).join("");};
   const credit=(label,items)=>'<div class="credit-row"><strong>'+label+'</strong><div>'+people(items)+'</div></div>';
   const embedUrl=(raw)=>{try{const u=new URL(raw);const host=u.hostname.toLowerCase().startsWith("www.")?u.hostname.toLowerCase().slice(4):u.hostname.toLowerCase();let id="";if(host==="youtu.be")id=u.pathname.split("/").filter(Boolean)[0]||"";else if(host==="youtube.com"||host==="m.youtube.com"){if(u.pathname==="/watch")id=u.searchParams.get("v")||"";else if(u.pathname.startsWith("/embed/"))id=u.pathname.split("/")[2]||"";}if(id.length>=6&&id.length<=20&&/^[A-Za-z0-9_-]+$/.test(id))return "https://www.youtube-nocookie.com/embed/"+id;if(host==="vimeo.com"||host==="player.vimeo.com"){id=u.pathname.split("/").filter(Boolean).pop()||"";if(/^[0-9]{5,15}$/.test(id))return "https://player.vimeo.com/video/"+id;}if(host==="dai.ly"||host==="dailymotion.com"||host==="m.dailymotion.com"){id=u.pathname.split("/").filter(Boolean).pop()||"";id=id.replace(/^video/,"").split("_")[0];if(id.length>=5&&id.length<=20&&/^[A-Za-z0-9]+$/.test(id))return "https://www.dailymotion.com/embed/video/"+id;}}catch{}return "";};
