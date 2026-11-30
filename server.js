@@ -1131,6 +1131,98 @@ app.post("/api/admin/tmdb/import", auth, admin, asyncRoute(async (req, res) => {
   res.status(201).json({ ok: true, id: inserted.rows[0].id, title });
 }));
 
+// استعادة نسخة المكتبة الاحتياطية بأمان دون حذف أو استبدال بيانات موجودة.
+app.post("/api/admin/restore-library", auth, admin, asyncRoute(async (req, res) => {
+  const source = req.body?.titles;
+  if (!Array.isArray(source) || source.length === 0 || source.length > 1000) {
+    return res.status(400).json({ error: "ملف النسخة الاحتياطية غير صالح أو لا يحتوي على أعمال." });
+  }
+
+  const client = await pool.connect();
+  let imported = 0;
+  let merged = 0;
+  let skipped = 0;
+  try {
+    await client.query("BEGIN");
+    for (const raw of source) {
+      const title = String(raw?.title || "").trim().slice(0, 500);
+      const kind = String(raw?.kind || "");
+      if (!title || !["movie", "series"].includes(kind)) { skipped++; continue; }
+
+      const yearValue = Number(raw.year);
+      const year = Number.isInteger(yearValue) && yearValue >= 1800 && yearValue <= 2200 ? yearValue : null;
+      const ratingValue = Number(raw.rating);
+      const rating = Number.isFinite(ratingValue) ? Math.max(0, Math.min(10, ratingValue)) : 0;
+      const urlOrEmpty = value => {
+        const valueText = String(value || "").trim();
+        if (!valueText) return "";
+        try {
+          const parsed = new URL(valueText);
+          return ["http:", "https:"].includes(parsed.protocol) ? valueText : "";
+        } catch { return ""; }
+      };
+      const values = [
+        title,
+        String(raw.original_title || title).trim().slice(0, 500),
+        kind,
+        String(raw.category || "أخرى").trim().slice(0, 120) || "أخرى",
+        String(raw.country || "").trim().slice(0, 160),
+        year,
+        String(raw.description || "").trim().slice(0, 12000),
+        urlOrEmpty(raw.poster),
+        urlOrEmpty(raw.backdrop),
+        rating,
+        raw.featured === true,
+        urlOrEmpty(raw.watch_url),
+        urlOrEmpty(raw.download_url)
+      ];
+
+      const existing = await client.query(
+        `SELECT id FROM titles
+         WHERE kind = $1 AND lower(title) = lower($2)
+           AND year IS NOT DISTINCT FROM $3
+         ORDER BY id LIMIT 1`,
+        [kind, title, year]
+      );
+
+      if (existing.rowCount) {
+        const update = await client.query(
+          `UPDATE titles SET
+             original_title = CASE WHEN COALESCE(original_title,'') = '' THEN $1 ELSE original_title END,
+             category = CASE WHEN COALESCE(category,'أخرى') = 'أخرى' AND $2 <> 'أخرى' THEN $2 ELSE category END,
+             country = CASE WHEN COALESCE(country,'') = '' THEN $3 ELSE country END,
+             description = CASE WHEN COALESCE(description,'') = '' THEN $4 ELSE description END,
+             poster = CASE WHEN COALESCE(poster,'') = '' THEN $5 ELSE poster END,
+             backdrop = CASE WHEN COALESCE(backdrop,'') = '' THEN $6 ELSE backdrop END,
+             rating = CASE WHEN COALESCE(rating,0) = 0 THEN $7 ELSE rating END,
+             featured = featured OR $8,
+             watch_url = CASE WHEN COALESCE(watch_url,'') = '' THEN $9 ELSE watch_url END,
+             download_url = CASE WHEN COALESCE(download_url,'') = '' THEN $10 ELSE download_url END
+           WHERE id = $11`,
+          [values[1],values[3],values[4],values[6],values[7],values[8],values[9],values[10],values[11],values[12],existing.rows[0].id]
+        );
+        merged += update.rowCount ? 1 : 0;
+      } else {
+        await client.query(
+          `INSERT INTO titles
+           (title, original_title, kind, category, country, year, description,
+            poster, backdrop, rating, featured, watch_url, download_url)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+          values
+        );
+        imported++;
+      }
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+  res.json({ ok: true, received: source.length, imported, merged, skipped });
+}));
+
 // لوحة المدير: إضافة فيلم أو مسلسل
 app.post("/api/admin/titles", auth, admin, asyncRoute(async (req, res) => {
   const t = cleanTitle(req.body);
