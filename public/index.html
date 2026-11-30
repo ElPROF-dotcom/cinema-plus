@@ -107,6 +107,16 @@
   <div id="tmdbResults" class="tmdb-results" aria-live="polite"></div>
   <p id="tmdbError" class="form-error"></p>
 </section>
+</section>
+<section class="library-restore-tools">
+  <h3>استعادة المكتبة من نسخة احتياطية</h3>
+  <p class="sub">اختر ملف النسخة الاحتياطية JSON أو TXT لاستعادة الأفلام والمسلسلات. لن يتم حذف أي محتوى موجود أو استبدال بياناته المعبأة.</p>
+  <div class="tmdb-search">
+    <input id="libraryBackupFile" type="file" accept=".json,.txt,application/json,text/plain">
+    <button class="primary" id="restoreLibraryButton" type="button">استعادة المكتبة</button>
+  </div>
+  <p id="libraryRestoreStatus" class="sub" aria-live="polite"></p>
+</section>
 <form id="titleForm" class="admin-form">
   <input type="hidden" name="id"><div class="field"><label>اسم العمل *</label><input name="title" required></div><div class="field"><label>الاسم الأصلي</label><input name="original_title"></div>
   <div class="field"><label>النوع *</label><select name="kind"><option value="movie">فيلم</option><option value="series">مسلسل</option></select></div><div class="field"><label>التصنيف</label><input name="category" placeholder="دراما، أكشن..."></div>
