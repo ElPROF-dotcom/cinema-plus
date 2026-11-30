@@ -1,4 +1,4 @@
-module.exports = function registerMagazine(app, pool, auth, admin, asyncRoute, path) {
+module.exports = async function registerMagazine(app, pool, auth, admin, asyncRoute, path) {
   const categories = ["مراجعات","ترشيحات","أخبار سينمائية","مقارنات","ممثلون ومخرجون","قوائم سينمائية"];
   const siteUrl = "https://cinema-plus-silk.vercel.app";
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
