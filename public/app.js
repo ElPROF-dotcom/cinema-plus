@@ -393,13 +393,19 @@ $("#titleForm").addEventListener("submit",async e=>{
 $("#favoritesBtn").onclick=showFavorites;
 $("#heroFeatured")?.addEventListener("click",()=>{activeKind="";$("#search").value="";loadTitles();$("#catalog").scrollIntoView()});
 let searchDebounceTimer;
+function submitCatalogSearch(){
+  clearTimeout(searchDebounceTimer);
+  loadTitles();
+  $("#catalog")?.scrollIntoView({behavior:"smooth",block:"start"});
+}
 $("#search").addEventListener("input",()=>{
   clearTimeout(searchDebounceTimer);
   searchDebounceTimer=setTimeout(()=>loadTitles(),250);
 });
 $("#search").addEventListener("keydown",event=>{
-  if(event.key==="Enter"){clearTimeout(searchDebounceTimer);loadTitles();}
+  if(event.key==="Enter"){event.preventDefault();submitCatalogSearch();}
 });
+$("#searchSubmit")?.addEventListener("click",submitCatalogSearch);
 $("#category").addEventListener("change",loadTitles);$("#sort").addEventListener("change",loadTitles);
 $$("[data-kind]").forEach(a=>a.addEventListener("click",()=>{activeKind=a.dataset.kind;$$("[data-kind]").forEach(x=>x.classList.toggle("active",x===a));$$(".chip").forEach(x=>x.classList.toggle("selected",x.dataset.filter===activeKind));loadTitles()}));
 $$(".chip").forEach(b=>b.addEventListener("click",()=>{activeKind=b.dataset.filter;$$(".chip").forEach(x=>x.classList.toggle("selected",x===b));loadTitles()}));
