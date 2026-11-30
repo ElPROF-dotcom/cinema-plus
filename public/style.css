@@ -481,11 +481,6 @@
 }
 
 
-/* Member account methods */
-.auth-methods{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0}
-.auth-method{border:1px solid var(--line,rgba(255,255,255,.12));background:rgba(255,255,255,.04);color:inherit;border-radius:12px;padding:11px;font:inherit;cursor:pointer}
-.auth-method.active{border-color:var(--accent,#e6b45c);color:var(--accent,#e6b45c);background:rgba(230,180,92,.09)}
-#phoneAuthPanel .field{margin:14px 0}
 
 /* Member Club */
 .member-club{padding:48px 7%;border-top:1px solid var(--line);scroll-margin-top:100px}
