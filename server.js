@@ -334,11 +334,13 @@ const authLimiter = rateLimit({
 });
 
 function normalizeEgyptPhone(value) {
-  let phone = String(value || "").replace(/[\\s()-]/g, "");
-  if (/^01[0125]\\d{8}$/.test(phone)) phone = "+20" + phone.slice(1);
-  else if (/^201[0125]\\d{8}$/.test(phone)) phone = "+" + phone;
-  if (!/^\\+201[0125]\\d{8}$/.test(phone)) {
-    const error = new Error("أدخل رقم موبايل مصري صحيح يبدأ بـ 01.");\n    error.status = 400;\n    throw error;
+  let phone = String(value || "").replace(/[\s()-]/g, "");
+  if (/^01[0125]\d{8}$/.test(phone)) phone = "+20" + phone.slice(1);
+  else if (/^201[0125]\d{8}$/.test(phone)) phone = "+" + phone;
+  if (!/^\+201[0125]\d{8}$/.test(phone)) {
+    const error = new Error("أدخل رقم موبايل مصري صحيح يبدأ بـ 01.");
+    error.status = 400;
+    throw error;
   }
   return phone;
 }
@@ -577,7 +579,7 @@ app.post("/api/auth/phone/verify", authLimiter, asyncRoute(async (req, res) => {
   const code = String(req.body?.code || "").trim();
   const mode = req.body?.mode === "register" ? "register" : "login";
   const name = String(req.body?.name || "").trim();
-  if (!/^\\d{6}$/.test(code)) {
+  if (!/^\d{6}$/.test(code)) {
     return res.status(400).json({ error: "أدخل كود التحقق المكوّن من 6 أرقام." });
   }
   const checked = await twilioVerify("VerificationCheck", { To: phone, Code: code });
@@ -1627,8 +1629,11 @@ app.use((err, req, res, next) => {
     return next(err);
   }
 
-  res.status(500).json({
-    error: "حدث خطأ في الخادم. حاول مرة أخرى."
+  const status = Number(err.status) || 500;
+  res.status(status).json({
+    error: status < 500 || status === 502 || status === 503
+      ? err.message
+      : "حدث خطأ في الخادم. حاول مرة أخرى."
   });
 });
 
