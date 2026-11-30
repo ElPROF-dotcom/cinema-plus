@@ -1,0 +1,21 @@
+/* CINEMA PLUS social discovery — batch 04 */
+.social-discovery{max-width:1600px;margin:0 auto;padding:8px 7% 58px}
+.social-discovery-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.social-discovery-card{min-width:0;padding:21px;background:linear-gradient(145deg,#171e2a,#10151e);border:1px solid #303846;border-radius:15px}
+.social-discovery-card h3{margin:0 0 7px;color:#f3d39b;font-size:17px}
+.social-discovery-card>p{margin:0 0 14px;color:var(--muted);font-size:11px;line-height:1.8}
+.social-discovery-card.wide{grid-column:1/-1}
+.social-filter-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.social-filter-chip{padding:8px 13px;border:1px solid var(--line);border-radius:24px;background:#0b1018;color:#dce0e7;font-size:11px}
+.social-filter-chip.active,.social-filter-chip:hover{background:var(--accent);border-color:var(--accent);color:#17130b}
+.social-discovery-results{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.social-discovery-item{min-width:0;display:block;color:inherit;text-decoration:none}
+.social-discovery-item img{width:100%;aspect-ratio:2/2.85;object-fit:cover;border-radius:9px;background:var(--panel2)}
+.social-discovery-item strong{display:block;margin-top:6px;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.social-discovery-item small{display:block;margin-top:3px;color:var(--muted);font-size:9px}
+.social-share-controls{display:flex;gap:9px;flex-wrap:wrap}
+.social-share-controls select{flex:1;min-width:180px;background:#0b1018;border:1px solid var(--line);color:#eee;padding:11px;border-radius:8px;font-size:11px}
+.social-share-controls button{white-space:nowrap}
+.social-share-note{margin-top:12px;padding:12px;border-radius:9px;background:#0b1018;color:var(--muted);font-size:11px;line-height:1.8}
+@media(max-width:850px){.social-discovery-results{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.social-discovery{padding:8px 5% 42px}.social-discovery-grid{grid-template-columns:1fr}.social-discovery-card.wide{grid-column:auto}.social-discovery-card{padding:15px}.social-discovery-results{grid-template-columns:repeat(2,minmax(0,1fr))}.social-share-controls{flex-direction:column}.social-share-controls select{width:100%}}
