@@ -8,6 +8,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { Pool } = require("pg");
 const path = require("path");
+const crypto = require("crypto");
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -47,6 +48,12 @@ async function initializeDatabase() {
       role TEXT NOT NULL DEFAULT 'user',
       created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
+
+    ALTER TABLE users ALTER COLUMN email DROP NOT NULL;
+    ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_verified BOOLEAN NOT NULL DEFAULT FALSE;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_phone_unique ON users(phone) WHERE phone IS NOT NULL;
 
     CREATE TABLE IF NOT EXISTS titles (
       id BIGSERIAL PRIMARY KEY,
@@ -326,6 +333,42 @@ const authLimiter = rateLimit({
   legacyHeaders: false
 });
 
+function normalizeEgyptPhone(value) {
+  let phone = String(value || "").replace(/[\\s()-]/g, "");
+  if (/^01[0125]\\d{8}$/.test(phone)) phone = "+20" + phone.slice(1);
+  else if (/^201[0125]\\d{8}$/.test(phone)) phone = "+" + phone;
+  if (!/^\\+201[0125]\\d{8}$/.test(phone)) {
+    throw new Error("أدخل رقم موبايل مصري صحيح يبدأ بـ 01.");
+  }
+  return phone;
+}
+
+async function twilioVerify(pathname, params) {
+  const sid = process.env.TWILIO_ACCOUNT_SID;
+  const token = process.env.TWILIO_AUTH_TOKEN;
+  const service = process.env.TWILIO_VERIFY_SERVICE_SID;
+  if (!sid || !token || !service) {
+    const error = new Error("خدمة رسائل التحقق غير مفعّلة بعد. يلزم ضبط مفاتيح Twilio في Vercel.");
+    error.status = 503;
+    throw error;
+  }
+  const body = new URLSearchParams(params);
+  const response = await fetch(
+    `https://verify.twilio.com/v2/Services/${service}/${pathname}`,
+    { method: "POST", headers: {
+      Authorization: "Basic " + Buffer.from(sid + ":" + token).toString("base64"),
+      "Content-Type": "application/x-www-form-urlencoded"
+    }, body }
+  );
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.message || "تعذر إرسال أو تأكيد رمز التحقق.");
+    error.status = response.status === 429 ? 429 : 502;
+    throw error;
+  }
+  return data;
+}
+
 function tokenFor(user) {
   return jwt.sign(
     {
@@ -510,10 +553,67 @@ app.post("/api/auth/login", authLimiter, asyncRoute(async (req, res) => {
   });
 }));
 
+// Phone registration/login using Twilio Verify (SMS OTP).
+app.post("/api/auth/phone/start", authLimiter, asyncRoute(async (req, res) => {
+  const phone = normalizeEgyptPhone(req.body?.phone);
+  const mode = req.body?.mode === "register" ? "register" : "login";
+  const name = String(req.body?.name || "").trim();
+  if (mode === "register" && name.length < 2) {
+    return res.status(400).json({ error: "اكتب اسمًا لا يقل عن حرفين." });
+  }
+  const existing = await pool.query("SELECT id FROM users WHERE phone = $1", [phone]);
+  if (mode === "register" && existing.rowCount) {
+    return res.status(409).json({ error: "رقم الموبايل مسجل بالفعل. سجّل الدخول بدلًا من ذلك." });
+  }
+  if (mode === "login" && !existing.rowCount) {
+    return res.status(404).json({ error: "لا يوجد حساب بهذا الرقم. أنشئ حسابًا جديدًا أولًا." });
+  }
+  await twilioVerify("Verifications", { To: phone, Channel: "sms" });
+  res.json({ sent: true, phone, mode, message: "تم إرسال كود التحقق برسالة SMS." });
+}));
+
+app.post("/api/auth/phone/verify", authLimiter, asyncRoute(async (req, res) => {
+  const phone = normalizeEgyptPhone(req.body?.phone);
+  const code = String(req.body?.code || "").trim();
+  const mode = req.body?.mode === "register" ? "register" : "login";
+  const name = String(req.body?.name || "").trim();
+  if (!/^\\d{6}$/.test(code)) {
+    return res.status(400).json({ error: "أدخل كود التحقق المكوّن من 6 أرقام." });
+  }
+  const checked = await twilioVerify("VerificationCheck", { To: phone, Code: code });
+  if (checked.status !== "approved") {
+    return res.status(400).json({ error: "كود التحقق غير صحيح أو انتهت صلاحيته." });
+  }
+  let user;
+  if (mode === "register") {
+    if (name.length < 2) return res.status(400).json({ error: "الاسم مطلوب لإنشاء الحساب." });
+    try {
+      const result = await pool.query(
+        `INSERT INTO users(name, phone, phone_verified)
+         VALUES($1, $2, TRUE)
+         RETURNING id, name, email, phone, role`,
+        [name, phone]
+      );
+      user = result.rows[0];
+    } catch (error) {
+      if (error.code === "23505") return res.status(409).json({ error: "رقم الموبايل مسجل بالفعل." });
+      throw error;
+    }
+  } else {
+    const result = await pool.query(
+      "UPDATE users SET phone_verified = TRUE WHERE phone = $1 RETURNING id, name, email, phone, role",
+      [phone]
+    );
+    user = result.rows[0];
+    if (!user) return res.status(404).json({ error: "الحساب غير موجود." });
+  }
+  res.json({ token: tokenFor(user), user });
+}));
+
 // بيانات المستخدم الحالي
 app.get("/api/me", auth, asyncRoute(async (req, res) => {
   const result = await pool.query(
-    "SELECT id, name, email, role FROM users WHERE id = $1",
+    "SELECT id, name, email, phone, role FROM users WHERE id = $1",
     [req.user.id]
   );
 
