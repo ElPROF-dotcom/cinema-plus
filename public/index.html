@@ -204,6 +204,34 @@
     </div>
   </section>
 
+  <section class="cinema-journal" id="cinemaJournal" aria-labelledby="cinemaJournalTitle">
+    <div class="section-head">
+      <div><span class="eyebrow muted">خلي لكل مشاهدة حكاية</span><h2 id="cinemaJournalTitle">تحدياتك وذكرياتك <em>السينمائية</em></h2></div>
+    </div>
+    <div class="cinema-journal-grid">
+      <article class="journal-card">
+        <h3>🏆 تحدي المشاهدة الأسبوعي</h3>
+        <p>سبع مهام بسيطة من مكتبة الموقع. علّم على كل مهمة بعد ما تخلصها، وتقدمك محفوظ على جهازك.</p>
+        <div class="weekly-challenge-progress"><span id="weeklyChallengeCount">0 من 7 مهام</span><div><i id="weeklyChallengeBar"></i></div></div>
+        <div id="weeklyChallengeTasks" class="weekly-challenge-tasks" aria-live="polite"><p class="discovery-message">جاري تجهيز التحدي...</p></div>
+        <button class="outline" id="weeklyChallengeReset" type="button">إعادة التحدي</button>
+        <p class="journal-private-note">التحدي محلي على جهازك، ولا يرسل تقدمك لأي مكان.</p>
+      </article>
+      <article class="journal-card">
+        <h3>📝 دفتر مراجعاتي</h3>
+        <p>سجّل رأيك الشخصي في أي عمل شاهدته وارجع له وقت ما تحب.</p>
+        <label class="journal-field">العمل<select id="journalTitleSelect"><option value="">جاري تحميل المكتبة...</option></select></label>
+        <label class="journal-field">تقييمك الشخصي
+          <select id="journalRating"><option value="5">5 / 5 — ممتاز</option><option value="4">4 / 5 — عجبني</option><option value="3">3 / 5 — متوسط</option><option value="2">2 / 5 — أقل من المتوقع</option><option value="1">1 / 5 — لم يعجبني</option></select>
+        </label>
+        <label class="journal-field">ملاحظتك<textarea id="journalNote" maxlength="300" rows="3" placeholder="إيه أكتر حاجة لفتت انتباهك؟ (300 حرف كحد أقصى)"></textarea></label>
+        <button class="primary" id="journalSaveReview" type="button">احفظ مراجعتي</button>
+        <div id="journalStatus" class="journal-private-note" aria-live="polite">مراجعاتك خاصة ومحفوظة في متصفحك فقط.</div>
+        <div id="journalSavedReviews" class="journal-saved-reviews" aria-live="polite"></div>
+      </article>
+    </div>
+  </section>
+
   <section class="content-section discovery-section hidden" id="trendingMoviesSection">
     <div class="section-head"><div><span class="eyebrow muted">الأكثر رواجًا هذا الأسبوع</span><h2>تريند <em>الأفلام</em></h2></div></div>
     <div class="grid" id="trendingMoviesGrid"></div>
