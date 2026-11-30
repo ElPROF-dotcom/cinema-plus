@@ -288,3 +288,8 @@
 .provider-source-link{display:inline-block;margin-top:12px;color:var(--accent);font-size:12px;text-decoration:underline}
 .provider-attribution{margin:11px 0 0;color:var(--muted);font-size:10px;line-height:1.8}
 @media(max-width:420px){.provider-grid{grid-template-columns:1fr}}
+
+/* Wikipedia links for every listed cast and crew member */
+.credit-wikipedia-link{color:#e6b45c;text-decoration:none;font-weight:700;transition:color .2s ease}
+.credit-wikipedia-link:hover,.credit-wikipedia-link:focus-visible{color:#ffe0a3;text-decoration:underline}
+.credit-wikipedia-link span{font-size:10px;opacity:.75;margin-inline-start:3px}
