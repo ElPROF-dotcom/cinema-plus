@@ -333,6 +333,14 @@ const authLimiter = rateLimit({
   legacyHeaders: false
 });
 
+const phoneAuthLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "وصلت لحد طلبات أكواد التحقق. حاول بعد 15 دقيقة." }
+});
+
 function normalizeEgyptPhone(value) {
   let phone = String(value || "").replace(/[\s()-]/g, "");
   if (/^01[0125]\d{8}$/.test(phone)) phone = "+20" + phone.slice(1);
@@ -556,7 +564,7 @@ app.post("/api/auth/login", authLimiter, asyncRoute(async (req, res) => {
 }));
 
 // Phone registration/login using Twilio Verify (SMS OTP).
-app.post("/api/auth/phone/start", authLimiter, asyncRoute(async (req, res) => {
+app.post("/api/auth/phone/start", phoneAuthLimiter, asyncRoute(async (req, res) => {
   const phone = normalizeEgyptPhone(req.body?.phone);
   const mode = req.body?.mode === "register" ? "register" : "login";
   const name = String(req.body?.name || "").trim();
@@ -574,7 +582,7 @@ app.post("/api/auth/phone/start", authLimiter, asyncRoute(async (req, res) => {
   res.json({ sent: true, phone, mode, message: "تم إرسال كود التحقق برسالة SMS." });
 }));
 
-app.post("/api/auth/phone/verify", authLimiter, asyncRoute(async (req, res) => {
+app.post("/api/auth/phone/verify", phoneAuthLimiter, asyncRoute(async (req, res) => {
   const phone = normalizeEgyptPhone(req.body?.phone);
   const code = String(req.body?.code || "").trim();
   const mode = req.body?.mode === "register" ? "register" : "login";
