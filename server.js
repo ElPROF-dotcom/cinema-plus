@@ -8,6 +8,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { Pool } = require("pg");
 const path = require("path");
+const registerMagazine = require("./magazine-routes");
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -1484,12 +1485,15 @@ app.get("/sitemap.xml", asyncRoute(async (req, res) => {
     "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;"
   })[char]);
 
+  const articleRows = await pool.query("SELECT slug, updated_at FROM articles WHERE status = 'published' ORDER BY published_at DESC");
   const entries = [
     { loc: siteUrl + "/", lastmod: new Date().toISOString().slice(0, 10) },
+    { loc: siteUrl + "/magazine", lastmod: new Date().toISOString().slice(0, 10) },
     ...result.rows.map(row => ({
       loc: siteUrl + "/title/" + encodeURIComponent(row.id),
       lastmod: row.created_at ? new Date(row.created_at).toISOString().slice(0, 10) : ""
     }))
+    ...articleRows.rows.map(row => ({ loc: siteUrl + "/magazine/" + encodeURIComponent(row.slug), lastmod: row.updated_at ? new Date(row.updated_at).toISOString().slice(0, 10) : "" }))
   ];
 
   const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
@@ -1538,6 +1542,7 @@ async function start() {
     await pool.query("SELECT 1");
 
     await initializeDatabase();
+    await registerMagazine(app, pool, auth, admin, asyncRoute, path);
 
     app.listen(PORT, () => {
       console.log(`CINEMA PLUS running on port ${PORT}`);
