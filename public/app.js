@@ -138,16 +138,23 @@ async function loadDiscovery(){
   }
 }
 async function loadCategories(){try{const {categories}=await api("/api/categories");$("#category").innerHTML='<option value="">كل التصنيفات</option>'+categories.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("")}catch{}}
+let titlesRequestId=0;
 async function loadTitles(){
+  const requestId=++titlesRequestId;
   const q=$("#search").value.trim(), category=$("#category").value, sort=$("#sort").value;
   const p=new URLSearchParams({q,sort});if(activeKind)p.set("kind",activeKind);if(category)p.set("category",category);
   $("#grid").innerHTML='<div class="loading">جاري تحميل المحتوى...</div>';
   try{
-    const {titles}=await api("/api/titles?"+p.toString());allTitles=titles;
+    const {titles}=await api("/api/titles?"+p.toString());
+    if(requestId!==titlesRequestId)return;
+    allTitles=titles;
     $("#grid").innerHTML=titles.map(card).join("");$("#empty").classList.toggle("hidden",titles.length>0);
     if(!titles.length)$("#grid").innerHTML="";
     bindMovieCards($("#grid"));
-  }catch(e){$("#grid").innerHTML=`<p class="empty">${esc(e.message)}</p>`}
+  }catch(e){
+    if(requestId!==titlesRequestId)return;
+    $("#grid").innerHTML=`<p class="empty">${esc(e.message)}</p>`;
+  }
 }
 function openDetail(id){window.location.href="/title/"+encodeURIComponent(id);}
 async function loadOfficialProviders(id){
@@ -385,7 +392,15 @@ $("#titleForm").addEventListener("submit",async e=>{
 });
 $("#favoritesBtn").onclick=showFavorites;
 $("#heroFeatured")?.addEventListener("click",()=>{activeKind="";$("#search").value="";loadTitles();$("#catalog").scrollIntoView()});
-$("#search").addEventListener("input",()=>loadTitles());$("#category").addEventListener("change",loadTitles);$("#sort").addEventListener("change",loadTitles);
+let searchDebounceTimer;
+$("#search").addEventListener("input",()=>{
+  clearTimeout(searchDebounceTimer);
+  searchDebounceTimer=setTimeout(()=>loadTitles(),250);
+});
+$("#search").addEventListener("keydown",event=>{
+  if(event.key==="Enter"){clearTimeout(searchDebounceTimer);loadTitles();}
+});
+$("#category").addEventListener("change",loadTitles);$("#sort").addEventListener("change",loadTitles);
 $$("[data-kind]").forEach(a=>a.addEventListener("click",()=>{activeKind=a.dataset.kind;$$("[data-kind]").forEach(x=>x.classList.toggle("active",x===a));$$(".chip").forEach(x=>x.classList.toggle("selected",x.dataset.filter===activeKind));loadTitles()}));
 $$(".chip").forEach(b=>b.addEventListener("click",()=>{activeKind=b.dataset.filter;$$(".chip").forEach(x=>x.classList.toggle("selected",x===b));loadTitles()}));
 initTrendingHeroControls();
