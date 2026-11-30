@@ -1531,8 +1531,8 @@ app.use((err, req, res, next) => {
     return next(err);
   }
 
-  res.status(500).json({
-    error: "حدث خطأ في الخادم. حاول مرة أخرى."
+  res.status(Number(err.status) || 500).json({
+    error: Number(err.status) && err.status < 500 ? err.message : "حدث خطأ في الخادم. حاول مرة أخرى."
   });
 });
 
