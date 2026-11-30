@@ -137,6 +137,66 @@ async function loadDiscovery(){
     console.warn("Homepage discovery unavailable:",error.message);
   }
 }
+
+let exploreLibraryTitles = [];
+function countryTokens(value){
+  return String(value||"").split(/[،,|/]/).map(item=>item.trim()).filter(Boolean);
+}
+function renderCountryExplore(){
+  const selected=$("#worldCountry")?.value||"";
+  const titles=exploreLibraryTitles.filter(item=>!selected||countryTokens(item.country).includes(selected));
+  const grid=$("#worldCinemaGrid");
+  if(!grid)return;
+  grid.innerHTML=titles.map(card).join("");
+  $("#worldCinemaCount").textContent="("+titles.length+" عمل من المكتبة)";
+  $("#worldCinemaEmpty").classList.toggle("hidden",titles.length>0);
+  bindMovieCards(grid);
+}
+function renderDecadeExplore(){
+  const selected=$("#timeDecade")?.value||"";
+  const titles=exploreLibraryTitles.filter(item=>{
+    const year=Number(item.year);
+    return !selected||(Number.isInteger(year)&&Math.floor(year/10)*10===Number(selected));
+  });
+  const grid=$("#timeTravelGrid");
+  if(!grid)return;
+  grid.innerHTML=titles.map(card).join("");
+  $("#timeTravelCount").textContent="("+titles.length+" عمل من المكتبة)";
+  $("#timeTravelEmpty").classList.toggle("hidden",titles.length>0);
+  bindMovieCards(grid);
+}
+async function loadExploreLibrary(){
+  try{
+    const {titles}=await api("/api/titles?sort=new");
+    exploreLibraryTitles=Array.isArray(titles)?titles:[];
+    const countries=[...new Set(exploreLibraryTitles.flatMap(item=>countryTokens(item.country)))].sort((a,b)=>a.localeCompare(b,"ar"));
+    $("#worldCountry").innerHTML='<option value="">كل دول الإنتاج</option>'+countries.map(country=>'<option value="'+esc(country)+'">'+esc(country)+'</option>').join("");
+    const decades=[...new Set(exploreLibraryTitles.map(item=>Number(item.year)).filter(year=>Number.isInteger(year)&&year>=1900&&year<=2100).map(year=>Math.floor(year/10)*10))].sort((a,b)=>b-a);
+    $("#timeDecade").innerHTML='<option value="">كل العقود المتاحة</option>'+decades.map(decade=>'<option value="'+decade+'">'+(decade===2000?"الألفينات":decade===2010?"العقد الثاني من الألفينات":decade===2020?"العقد الحالي":decade===1970?"السبعينيات":decade===1980?"الثمانينيات":decade===1990?"التسعينيات":decade+"s")+' ('+decade+'–'+(decade+9)+')</option>').join("");
+    renderCountryExplore();
+    renderDecadeExplore();
+  }catch(error){
+    $("#worldCinemaGrid").innerHTML='<p class="empty">تعذر تحميل أعمال المكتبة حاليًا.</p>';
+    $("#timeTravelGrid").innerHTML='<p class="empty">تعذر تحميل أعمال المكتبة حاليًا.</p>';
+    console.warn("Explore library unavailable:",error.message);
+  }
+}
+$("#worldCountry")?.addEventListener("change",renderCountryExplore);
+$("#timeDecade")?.addEventListener("change",renderDecadeExplore);
+
+async function shareTitleLink(title){
+  const url=new URL("/title/"+encodeURIComponent(title.id),location.origin).href;
+  const shareData={title:(title.title||"CINEMA PLUS")+" | CINEMA PLUS",text:"شوف تفاصيل "+(title.title||"هذا العمل")+" على CINEMA PLUS",url};
+  try{
+    if(navigator.share){await navigator.share(shareData);toast("تم فتح قائمة المشاركة");return;}
+    if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);toast("تم نسخ رابط العمل");return;}
+    const field=document.createElement("textarea");field.value=url;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();
+    const copied=document.execCommand("copy");field.remove();toast(copied?"تم نسخ رابط العمل":"تعذر نسخ الرابط؛ انسخه من شريط العنوان");
+  }catch(error){
+    if(error.name!=="AbortError")toast("تعذرت المشاركة الآن؛ يمكنك نسخ رابط الصفحة من شريط العنوان");
+  }
+}
+
 async function loadCategories(){try{const {categories}=await api("/api/categories");$("#category").innerHTML='<option value="">كل التصنيفات</option>'+categories.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("")}catch{}}
 let titlesRequestId=0;
 async function loadTitles(){
@@ -221,11 +281,11 @@ async function renderStandaloneDetail(id){
    '<div class="standalone-hero-inner"><img class="standalone-poster" src="'+poster+'" alt="'+esc(t.title)+'"><div class="standalone-heading">'+
    '<span class="eyebrow">'+(t.kind==="movie"?"فيلم":"مسلسل")+' · CINEMA PLUS</span><h1>'+esc(t.title)+'</h1><p class="original-title">'+esc(t.original_title||"")+'</p>'+
    '<div class="standalone-meta"><span class="score">★ '+Number(t.rating||0).toFixed(1)+' / 10</span><span>'+esc(t.year||"—")+'</span><span>'+esc(t.country||"")+'</span><span>'+esc(t.category||"")+'</span></div>'+
-   '<div class="standalone-stats">'+stats+'</div><p class="standalone-overview">'+esc(t.description||"لا يوجد وصف متاح حاليًا.")+'</p><button class="primary" id="detailFav">♡ أضف إلى قائمتي</button></div></div></section>'+
+   '<div class="standalone-stats">'+stats+'</div><p class="standalone-overview">'+esc(t.description||"لا يوجد وصف متاح حاليًا.")+'</p><div class="detail-action-row"><button class="primary" id="detailFav">♡ أضف إلى قائمتي</button><button class="outline" id="shareTitleBtn" type="button">📣 رشّح لصاحبك</button></div></div></div></section>'+
    '<div class="standalone-content"><section class="credits-panel"><h2>طاقم العمل</h2>'+credit("أبطال العمل",t.cast_members)+credit("الإخراج",t.directors)+credit("التأليف والسيناريو",t.writers)+credit("الإنتاج",t.producers)+credit("شركات الإنتاج",companies)+'</section>'+
    '<div class="server-panels"><section class="watch-panel official-providers-panel"><h2>متاح للمشاهدة في مصر</h2><p class="provider-region">البلد: مصر</p><div id="officialProvidersContent" aria-live="polite"><p class="provider-empty">جاري البحث عن منصات المشاهدة...</p></div></section><section class="watch-panel"><h2>المشاهدة والمنصات الرسمية</h2><div class="watch-server-list">'+servers(t.watch_servers,t.watch_url,"المشاهدة",true)+'</div></section>'+
    '<section class="watch-panel"><h2>التحميل المصرّح به</h2><p class="server-disclaimer">تظهر هنا روابط التنزيل التي يضيفها مدير الموقع بإذن أصحاب الحقوق فقط.</p><div class="watch-server-list">'+servers(t.download_servers,t.download_url,"التحميل")+'</div></section></div></div>';
-  loadOfficialProviders(id);$("#detailFav").onclick=()=>toggleFavorite(id,$("#detailFav"));if(token)api("/api/history/"+id,{method:"POST"}).catch(()=>{});
+  loadOfficialProviders(id);$("#detailFav").onclick=()=>toggleFavorite(id,$("#detailFav"));$("#shareTitleBtn")?.addEventListener("click",()=>shareTitleLink(t));if(token)api("/api/history/"+id,{method:"POST"}).catch(()=>{});
  }catch(error){host.innerHTML='<div class="empty"><h2>تعذر تحميل العمل</h2><p>'+esc(error.message)+'</p><a class="primary" href="/#catalog">العودة للمكتبة</a></div>';}
 }
 
@@ -415,4 +475,4 @@ $$("[data-kind]").forEach(a=>a.addEventListener("click",()=>{activeKind=a.datase
 $$(".chip").forEach(b=>b.addEventListener("click",()=>{activeKind=b.dataset.filter;$$(".chip").forEach(x=>x.classList.toggle("selected",x===b));loadTitles()}));
 initTrendingHeroControls();
 $("#yearNow").textContent=new Date().getFullYear();
-(async()=>{await initUser();const parts=location.pathname.split("/").filter(Boolean);const id=parts.length===2&&["title","movie"].includes(parts[0])?Number(parts[1]):0;if(Number.isSafeInteger(id)&&id>0){await renderStandaloneDetail(id);return;}await loadCategories();await Promise.all([loadTitles(),loadDiscovery()]);})();
+(async()=>{await initUser();const parts=location.pathname.split("/").filter(Boolean);const id=parts.length===2&&["title","movie"].includes(parts[0])?Number(parts[1]):0;if(Number.isSafeInteger(id)&&id>0){await renderStandaloneDetail(id);return;}await loadCategories();await Promise.all([loadTitles(),loadDiscovery(),loadExploreLibrary()]);})();
