@@ -21,16 +21,26 @@
   </div>
 </header>
 <main>
-  <section class="hero" id="hero">
+  <section class="hero cinematic-hero" id="hero" aria-label="أفلام التريند">
+    <div class="hero-backdrop-wrap"><img id="trendingHeroBackdrop" class="hero-backdrop" alt="" fetchpriority="high"></div>
     <div class="hero-shade"></div>
-    <div class="hero-content">
-      <span class="eyebrow"><i></i> عالمك السينمائي في مكان واحد</span>
-      <h1>كل الحكايات<br><em>تبدأ من هنا.</em></h1>
-      <p>اكتشف عالماً من الأفلام والمسلسلات. ابحث، أضف إلى قائمتك، وتابع ما تحب.</p>
-      <div class="hero-buttons"><a class="primary" href="#catalog">اكتشف المحتوى <b>←</b></a><button class="outline" id="heroFeatured">⭐ المميز</button></div>
+    <div class="hero-content" id="trendingHeroContent">
+      <span class="eyebrow"><i></i> تريند CINEMA PLUS</span>
+      <h1>أقوى أفلام <em>التريند</em></h1>
+      <p>اكتشف أكثر الأفلام رواجًا وتعرّف على تفاصيلها.</p>
+      <div class="hero-buttons"><a class="primary" href="#catalog">اكتشف المكتبة <b>←</b></a></div>
     </div>
-    <div class="hero-note"><span>01</span><div><b>اختيارات تستحق المشاهدة</b><small>تجربة سينمائية بتصميم جديد</small></div></div>
-  </section>
+    <div class="trending-hero-footer">
+      <div class="hero-controls" aria-label="التحكم في أفلام التريند">
+        <button type="button" id="trendingHeroPause" aria-label="إيقاف التبديل التلقائي" title="إيقاف التبديل التلقائي">Ⅱ</button>
+        <button type="button" id="trendingHeroPrev" aria-label="الفيلم السابق" title="السابق">‹</button>
+        <button type="button" id="trendingHeroNext" aria-label="الفيلم التالي" title="التالي">›</button>
+        <div class="hero-dots" id="trendingHeroDots"></div>
+      </div>
+      <div class="hero-slide-meta"><span class="live-dot"></span><span>الأكثر رواجًا الآن</span><b id="trendingHeroCounter">جاري تحميل التريند</b></div>
+    </div>
+    <div class="hero-progress"><span></span></div>
+  </section>n>
 
   <section class="content-section discovery-section hidden" id="trendingMoviesSection">
     <div class="section-head"><div><span class="eyebrow muted">الأكثر رواجًا هذا الأسبوع</span><h2>تريند <em>الأفلام</em></h2></div></div>
