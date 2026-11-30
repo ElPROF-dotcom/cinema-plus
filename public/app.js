@@ -39,10 +39,7 @@ async function loadOfficialProviders(id){
  const host=$("#officialProvidersContent");if(!host)return;
  try{
   const data=await api("/api/titles/"+encodeURIComponent(id)+"/watch-providers");
-  if(!data.available||!data.providers){
-   host.innerHTML='<p class="provider-empty">لم نعثر حاليًا على منصات مشاهدة مسجلة لهذا العمل في مصر.</p>';
-   return;
-  }
+  const regions=Array.isArray(data.regions)?data.regions:[];
   const groups=[
    ["flatrate","اشتراك"],
    ["free","مجاني"],
@@ -50,16 +47,27 @@ async function loadOfficialProviders(id){
    ["rent","استئجار"],
    ["buy","شراء"]
   ];
-  const sections=groups.map(([key,label])=>{
-   const items=Array.isArray(data.providers[key])?data.providers[key]:[];
-   if(!items.length)return "";
-   return '<section class="provider-group"><h3>'+label+'</h3><div class="provider-grid">'+items.map(p=>{
-    const logo=p.logo_path?"https://image.tmdb.org/t/p/w92"+p.logo_path:"";
-    return '<div class="provider-item">'+(logo?'<img loading="lazy" src="'+esc(logo)+'" alt="">':'<span class="provider-logo-fallback">▶</span>')+'<span>'+esc(p.provider_name||"منصة مشاهدة")+'</span></div>';
-   }).join("")+'</div></section>';
-  }).join("");
-  const safeLink=typeof data.link==="string"&&data.link.startsWith("https://")?data.link:"";
-  host.innerHTML=sections+(safeLink?'<a class="provider-source-link" href="'+esc(safeLink)+'" target="_blank" rel="noopener noreferrer">شاهد خيارات المشاهدة والتفاصيل على JustWatch ↗</a>':"")+'<p class="provider-attribution">بيانات التوفر مقدمة من JustWatch عبر TMDB. التوفر قد يتغير حسب البلد والوقت.</p>';
+  const regionName=code=>{
+   try{return new Intl.DisplayNames(["ar"],{type:"region"}).of(code)||code}catch{return code}
+  };
+  const renderRegion=region=>{
+   const providerSections=groups.map(([key,label])=>{
+    const items=Array.isArray(region.providers?.[key])?region.providers[key]:[];
+    if(!items.length)return "";
+    return '<section class="provider-group"><h4>'+label+'</h4><div class="provider-grid">'+items.map(p=>{
+     const logo=p.logo_path?"https://image.tmdb.org/t/p/w92"+p.logo_path:"";
+     return '<div class="provider-item">'+(logo?'<img loading="lazy" src="'+esc(logo)+'" alt="">':'<span class="provider-logo-fallback">▶</span>')+'<span>'+esc(p.provider_name||"منصة مشاهدة")+'</span></div>';
+    }).join("")+'</div></section>';
+   }).join("");
+   const safeLink=typeof region.link==="string"&&region.link.startsWith("https://")?region.link:"";
+   return '<div class="provider-country"><h3>'+esc(regionName(region.region))+' <small>('+esc(region.region)+')</small></h3>'+providerSections+
+    (safeLink?'<a class="provider-source-link" href="'+esc(safeLink)+'" target="_blank" rel="noopener noreferrer">عرض خيارات المشاهدة في '+esc(regionName(region.region))+' على JustWatch ↗</a>':'')+'</div>';
+  };
+  const egypt=regions.find(region=>region.region==="EG");
+  const worldwide=regions.filter(region=>region.region!=="EG");
+  host.innerHTML=(egypt?renderRegion(egypt):'<p class="provider-empty">لا توجد عروض مسجلة لهذا العمل في مصر ضمن البيانات المتاحة حاليًا.</p>')+
+   '<section class="provider-worldwide"><h3>المشاهدة عالميًا</h3>'+(worldwide.length?worldwide.map(renderRegion).join(""):'<p class="provider-empty">لا توجد عروض مسجلة في دول أخرى ضمن البيانات المتاحة حاليًا.</p>')+'</section>'+
+   '<p class="provider-attribution">'+esc(data.message||"")+' بيانات التوفر مقدمة من JustWatch عبر TMDB. الروابط تفتح صفحة عروض العمل في الدولة، وليست روابط تشغيل مباشرة داخل المنصة.</p>';
  }catch(error){
   host.innerHTML='<p class="provider-empty">تعذر تحميل منصات المشاهدة الآن. جرّب مرة أخرى لاحقًا.</p>';
  }
