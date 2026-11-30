@@ -1,0 +1,34 @@
+/* CINEMA PLUS editorial magazine */
+.magazine-intro{color:var(--muted);font-size:13px;line-height:1.9;margin:8px 0 0}
+.magazine-filters{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 18px}
+.magazine-filter{border:1px solid var(--line);background:#11151e;color:#b9c1cd;border-radius:24px;padding:8px 14px;font-size:11px}
+.magazine-filter.active,.magazine-filter:hover{background:var(--accent);border-color:var(--accent);color:#17130b}
+.magazine-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.magazine-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:#111722;border:1px solid #ffffff14;border-radius:13px;transition:transform .2s,border-color .2s}
+.magazine-card:hover{transform:translateY(-3px);border-color:#e6b45c88}
+.magazine-card>img,.magazine-card-placeholder{width:100%;aspect-ratio:16/9;object-fit:cover;background:#1a2432}
+.magazine-card-placeholder{display:grid;place-items:center;color:var(--accent);font-size:42px;font-weight:900}
+.magazine-card-body{padding:16px}
+.magazine-card-body>span{color:var(--accent);font-size:10px;font-weight:800}
+.magazine-card-body h3{font-size:16px;line-height:1.7;margin:7px 0}
+.magazine-card-body p{color:#aeb7c5;font-size:12px;line-height:1.9;margin:0 0 12px}
+.magazine-card-body small,.magazine-article-date{color:var(--muted);font-size:10px}
+.magazine-empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:35px}
+.magazine-admin{margin:25px 0;padding:20px;background:#0a1019;border:1px solid var(--line);border-radius:12px}
+.magazine-admin h3{color:var(--accent);margin:0 0 8px}
+.magazine-form-actions,.magazine-admin-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.magazine-admin-actions button,.magazine-admin-actions a{font:inherit;font-size:11px;padding:5px 9px;border:1px solid var(--line);border-radius:6px;background:transparent;color:#ddd}
+.magazine-admin-actions .delete{color:#ff8b83}
+.magazine-article-page{max-width:920px!important;margin:auto!important;padding-top:45px!important}
+.magazine-article-page article{background:#111722;border:1px solid #ffffff14;border-radius:16px;padding:clamp(20px,5vw,48px)}
+.magazine-article-page h1{font-size:clamp(28px,5vw,46px);line-height:1.5;margin:12px 0}
+.magazine-article-excerpt{color:#b8c2d0;font-size:16px;line-height:2}
+.magazine-article-cover{display:block;width:100%;max-height:480px;object-fit:cover;border-radius:12px;margin:25px 0}
+.magazine-article-content{color:#d7deea;font-size:15px;line-height:2.2}
+.magazine-article-content h2{color:var(--accent);font-size:22px;margin:30px 0 8px}
+.magazine-article-content p{margin:0 0 20px;white-space:normal}
+.magazine-article-date{border-top:1px solid var(--line);padding-top:15px;margin-top:30px}
+.magazine-article-view main>section:not(.magazine-article-page){display:none!important}
+.magazine-article-view .magazine-article-page{display:block!important}
+@media(max-width:850px){.magazine-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.magazine-grid{grid-template-columns:1fr}.magazine-card>img,.magazine-card-placeholder{aspect-ratio:16/8}.magazine-article-page{padding:25px 5%!important}.magazine-article-page article{padding:20px}}
