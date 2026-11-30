@@ -1,6 +1,13 @@
 name: Member Club Checks
 
 on:
+  push:
+    branches: [feature/member-club-auth]
+    paths:
+      - 'server.js'
+      - 'public/**'
+      - 'package.json'
+      - '.github/workflows/member-club-checks.yml'
   pull_request:
     branches: [main]
     paths:
