@@ -304,7 +304,6 @@ function renderAuth(){
   $("#switchAuth button").onclick=()=>{authMode=authMode==="login"?"register":"login";renderAuth()};
   $("#authError").textContent="";
 }
-$("#emailMethod").onclick=()=>{ $("#emailMethod").classList.add("active");$("#phoneMethod").classList.remove("active");$("#emailAuthPanel").classList.remove("hidden");$("#phoneAuthPanel").classList.add("hidden");$("#authError").textContent="";};
 $("#authForm").addEventListener("submit",async e=>{
   e.preventDefault();const fd=new FormData(e.currentTarget),body=Object.fromEntries(fd.entries());
   try{
@@ -327,7 +326,7 @@ async function loadMemberClub(){
   try{
     const [profile,board,quiz]=await Promise.all([api("/api/club/profile"),api("/api/club/leaderboard"),api("/api/club/quiz")]);
     const p=profile.profile;
-    $("#clubProfile").innerHTML=`<strong>👤 ${esc(p.name)}</strong><span>النقاط: <b>${p.points}</b></span><span>الإجابات الصحيحة: <b>${p.correct_answers}</b></span><span>اشتراكات السحب: <b>${p.draw_entries}</b></span><small>${esc(p.email)}</small>`;
+    $("#clubProfile").innerHTML=`<strong>👤 ${esc(p.name)}</strong><span>المستوى: <b>${esc(p.level)}</b></span><span>النقاط: <b>${p.points}</b></span><span>الإجابات الصحيحة: <b>${p.correct_answers}</b></span><span>اشتراكات السحب: <b>${p.draw_entries}</b></span><small>${esc(p.email)}</small>`;
     $("#clubLeaderboard").innerHTML=board.leaders.map((x,i)=>`<div class="club-rank"><span>${i+1}. ${esc(x.name)}</span><b>${x.points} نقطة</b></div>`).join("")||"لا يوجد ترتيب بعد.";
     if(quiz.attempted){$("#dailyQuiz").innerHTML=`<b>${quiz.result.is_correct?"إجابتك صحيحة!":"انتهت محاولة اليوم"}</b><p>${quiz.result.points_awarded} نقطة مكتسبة</p>`;}
     else $("#dailyQuiz").innerHTML=`<b>${esc(quiz.question)}</b><div class="quiz-options">${quiz.options.map(x=>`<button type="button" data-quiz-answer="${esc(x)}">${esc(x)}</button>`).join("")}</div><small>تحدي يوم ${esc(String(quiz.day).slice(0,10))}</small>`;
