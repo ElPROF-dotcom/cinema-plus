@@ -31,136 +31,6 @@ function bindMovieCards(root){
     toggleFavorite(b.dataset.fav,b);
   }));
 }
-
-let trendingHeroItems=[];
-let trendingHeroIndex=0;
-let trendingHeroTimer=null;
-let trendingHeroPaused=false;
-let trendingHeroTouchStart=0;
-const TRENDING_HERO_INTERVAL=7000;
-
-function renderTrendingHero(items){
-  const hero=document.getElementById("hero");
-  const content=document.getElementById("trendingHeroContent");
-  const backdrop=document.getElementById("trendingHeroBackdrop");
-  const dots=document.getElementById("trendingHeroDots");
-  if(!hero||!content||!backdrop||!dots)return;
-  trendingHeroItems=(Array.isArray(items)?items:[]).filter(item=>item&&item.id);
-  if(!trendingHeroItems.length){
-    content.innerHTML='<span class="eyebrow"><i></i> CINEMA PLUS</span><h1>اكتشف عالم <em>السينما</em></h1><p>أحدث الأفلام والمسلسلات والتريند في مكان واحد.</p><div class="hero-buttons"><a class="primary" href="#catalog">تصفح المكتبة <b>←</b></a></div>';
-    dots.innerHTML="";
-    backdrop.style.backgroundImage="";
-    stopTrendingHero();
-    return;
-  }
-  trendingHeroIndex=Math.min(trendingHeroIndex,trendingHeroItems.length-1);
-  dots.innerHTML=trendingHeroItems.map((item,index)=>
-    '<button type="button" class="hero-dot'+(index===trendingHeroIndex?' active':'')+'" data-hero-index="'+index+'" aria-label="عرض '+(index+1)+'" aria-current="'+(index===trendingHeroIndex?'true':'false')+'"></button>'
-  ).join("");
-  dots.querySelectorAll("[data-hero-index]").forEach(button=>button.addEventListener("click",()=>{
-    showTrendingHero(Number(button.dataset.heroIndex),true);
-  }));
-  showTrendingHero(trendingHeroIndex,false);
-  startTrendingHero();
-}
-
-function showTrendingHero(index,resetTimer=true){
-  if(!trendingHeroItems.length)return;
-  trendingHeroIndex=(index+trendingHeroItems.length)%trendingHeroItems.length;
-  const item=trendingHeroItems[trendingHeroIndex];
-  const content=document.getElementById("trendingHeroContent");
-  const backdrop=document.getElementById("trendingHeroBackdrop");
-  const dots=document.getElementById("trendingHeroDots");
-  const counter=document.getElementById("trendingHeroCounter");
-  const progress=document.getElementById("trendingHeroProgress");
-  if(!content||!backdrop||!dots)return;
-  const title=item.title||"عمل مميز";
-  const year=item.year||"";
-  const rating=Number(item.rating||0).toFixed(1);
-  const kind=item.kind==="series"?"مسلسل":"فيلم";
-  const image=item.backdrop||item.poster||"";
-  backdrop.style.backgroundImage=image?'url("'+String(image).replace(/["\\\n\r]/g,"")+'")':"";
-  content.classList.remove("hero-content-enter");
-  void content.offsetWidth;
-  content.innerHTML=
-    '<span class="eyebrow"><i></i> تريند CINEMA PLUS · '+kind+'</span>'+
-    '<div class="hero-kicker">#'+String(trendingHeroIndex+1).padStart(2,"0")+' في الأكثر رواجًا</div>'+
-    '<h1>'+esc(title)+'</h1>'+
-    '<div class="hero-facts"><span class="hero-rating">★ '+rating+'</span>'+(year?'<span>'+esc(year)+'</span>':"")+'<span>'+kind+'</span><span class="hero-trend-label">الأكثر رواجًا هذا الأسبوع</span></div>'+
-    '<p>'+esc(item.description||"اكتشف تفاصيل العمل وتعرّف على أبطاله وفريق صناعته في CINEMA PLUS.")+'</p>'+
-    '<div class="hero-buttons"><a class="primary" href="/title/'+encodeURIComponent(item.id)+'">التفاصيل الكاملة <b>←</b></a><a class="hero-secondary" href="#catalog">تصفح كل الأعمال</a></div>';
-  content.classList.add("hero-content-enter");
-  dots.querySelectorAll(".hero-dot").forEach((dot,i)=>{
-    dot.classList.toggle("active",i===trendingHeroIndex);
-    dot.setAttribute("aria-current",i===trendingHeroIndex?"true":"false");
-  });
-  if(counter)counter.textContent=String(trendingHeroIndex+1).padStart(2,"0")+" / "+String(trendingHeroItems.length).padStart(2,"0");
-  if(progress){
-    progress.style.transition="none";
-    progress.style.width="0%";
-    if(!trendingHeroPaused){
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{
-        progress.style.transition="width "+TRENDING_HERO_INTERVAL+"ms linear";
-        progress.style.width="100%";
-      }));
-    }
-  }
-  if(resetTimer)startTrendingHero();
-}
-
-function stopTrendingHero(){
-  if(trendingHeroTimer){clearInterval(trendingHeroTimer);trendingHeroTimer=null;}
-}
-function startTrendingHero(){
-  stopTrendingHero();
-  if(trendingHeroPaused||trendingHeroItems.length<2)return;
-  trendingHeroTimer=setInterval(()=>showTrendingHero(trendingHeroIndex+1,false),TRENDING_HERO_INTERVAL);
-}
-function toggleTrendingHeroPause(){
-  trendingHeroPaused=!trendingHeroPaused;
-  const button=document.getElementById("trendingHeroPause");
-  if(button){
-    button.textContent=trendingHeroPaused?"▶":"Ⅱ";
-    button.setAttribute("aria-label",trendingHeroPaused?"تشغيل التبديل التلقائي":"إيقاف التبديل التلقائي");
-    button.title=trendingHeroPaused?"تشغيل التبديل التلقائي":"إيقاف التبديل التلقائي";
-  }
-  if(trendingHeroPaused)stopTrendingHero();
-  else startTrendingHero();
-  const progress=document.getElementById("trendingHeroProgress");
-  if(progress&&trendingHeroPaused){progress.style.transition="none";progress.style.width="0%";}
-  else if(progress&&trendingHeroItems.length>1){
-    progress.style.transition="width "+TRENDING_HERO_INTERVAL+"ms linear";
-    progress.style.width="100%";
-  }
-}
-
-function initTrendingHeroControls(){
-  const hero=document.getElementById("hero");
-  const previous=document.getElementById("trendingHeroPrev");
-  const next=document.getElementById("trendingHeroNext");
-  const pause=document.getElementById("trendingHeroPause");
-  if(!hero||hero.dataset.controlsReady)return;
-  hero.dataset.controlsReady="true";
-  previous?.addEventListener("click",()=>showTrendingHero(trendingHeroIndex-1,true));
-  next?.addEventListener("click",()=>showTrendingHero(trendingHeroIndex+1,true));
-  pause?.addEventListener("click",toggleTrendingHeroPause);
-  hero.addEventListener("mouseenter",stopTrendingHero);
-  hero.addEventListener("mouseleave",startTrendingHero);
-  hero.addEventListener("focusin",stopTrendingHero);
-  hero.addEventListener("focusout",()=>{if(!hero.contains(document.activeElement))startTrendingHero();});
-  hero.addEventListener("touchstart",event=>{trendingHeroTouchStart=event.changedTouches[0]?.clientX||0;},{passive:true});
-  hero.addEventListener("touchend",event=>{
-    const end=event.changedTouches[0]?.clientX||0;
-    const delta=end-trendingHeroTouchStart;
-    if(Math.abs(delta)>55)showTrendingHero(trendingHeroIndex+(delta>0?1:-1),true);
-  },{passive:true});
-  document.addEventListener("visibilitychange",()=>document.hidden?stopTrendingHero():startTrendingHero());
-  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){
-    trendingHeroPaused=true;
-    if(pause){pause.textContent="▶";pause.setAttribute("aria-label","تشغيل التبديل التلقائي");}
-  }
-}
-initTrendingHeroControls();
 async function loadDiscovery(){
   const shelves=[
     ["trending_movies","trendingMoviesSection","trendingMoviesGrid"],
@@ -170,7 +40,6 @@ async function loadDiscovery(){
   ];
   try{
     const {groups}=await api("/api/discovery");
-    renderTrendingHero(groups?.trending_movies || []);
     for(const [key,sectionId,gridId] of shelves){
       const section=document.getElementById(sectionId);
       const grid=document.getElementById(gridId);
@@ -271,8 +140,6 @@ async function toggleFavorite(id,button){
   try{const {favorite}=await api("/api/favorites/"+id,{method:"POST"});if(button)button.classList.toggle("on",favorite);toast(favorite?"تمت الإضافة إلى قائمتك":"تم الحذف من قائمتك")}catch(e){toast(e.message)}
 }
 function openAuth(){authMode="login";renderAuth();showModal("authModal")}
-// اربط زر الدخول فور تحميل الصفحة، ولا تنتظر استجابة /api/me.
-$("#accountBtn").onclick=openAuth;
 function renderAuth(){
   $("#authTitle").textContent=authMode==="login"?"أهلاً بعودتك":"أنشئ حسابك";
   $("#authSub").textContent=authMode==="login"?"سجّل دخولك لمتابعة قائمتك.":"انضم إلى CINEMA PLUS واحفظ اختياراتك.";
@@ -413,41 +280,6 @@ if(creditsRefreshButton){
   });
 }
 
-
-
-// استعادة ملف المكتبة الاحتياطي مع دمج آمن يمنع تكرار الأعمال أو فقد البيانات الحالية.
-const restoreLibraryButton=$("#restoreLibraryButton");
-if(restoreLibraryButton){
-  restoreLibraryButton.addEventListener("click",async()=>{
-    const file=$("#libraryBackupFile")?.files?.[0];
-    const status=$("#libraryRestoreStatus");
-    if(!file){status.textContent="اختر ملف النسخة الاحتياطية أولاً.";return;}
-    if(!currentUser||currentUser.role!=="admin"){status.textContent="هذه الخاصية للمدير فقط.";return;}
-    restoreLibraryButton.disabled=true;
-    status.textContent="جاري قراءة النسخة الاحتياطية...";
-    try{
-      const raw=await file.text();
-      let backup;
-      try{backup=JSON.parse(raw);}
-      catch{
-        const firstJsonLine=raw.split(/\r?\n/).find(line=>line.trim().startsWith("{"));
-        if(!firstJsonLine)throw new Error("لم يتم العثور على بيانات JSON صالحة داخل الملف.");
-        backup=JSON.parse(firstJsonLine);
-      }
-      if(!Array.isArray(backup?.titles)||!backup.titles.length)throw new Error("الملف لا يحتوي على قائمة titles صالحة.");
-      status.textContent=`تم العثور على ${backup.titles.length} عمل. جاري استعادة المكتبة...`;
-      const result=await api("/api/admin/restore-library",{
-        method:"POST",
-        body:JSON.stringify({titles:backup.titles})
-      });
-      await Promise.all([loadAdminList(),loadTitles(),loadCategories(),loadDiscovery()]);
-      status.textContent=`اكتملت الاستعادة: أُضيف ${result.imported} عمل جديد، وتم دمج بيانات ${result.merged} عمل موجود، وتخطي ${result.skipped} سجل غير صالح.`;
-      toast("تمت استعادة نسخة المكتبة الاحتياطية");
-    }catch(error){
-      status.textContent="تعذرت الاستعادة: "+error.message;
-    }finally{restoreLibraryButton.disabled=false;}
-  });
-}
 
 async function openAdmin(){
   if(!currentUser||currentUser.role!=="admin"){toast("هذه الخاصية للمدير فقط.");return}
