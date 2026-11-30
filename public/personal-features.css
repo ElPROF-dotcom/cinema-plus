@@ -1,0 +1,23 @@
+/* CINEMA PLUS personal dashboard — batch 02 */
+.personal-hub{max-width:1600px;margin:0 auto;padding:8px 7% 54px}
+.personal-hub .section-head{margin-bottom:20px}
+.personal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.personal-card{min-width:0;padding:19px;background:linear-gradient(145deg,#171e2a,#10151e);border:1px solid #303846;border-radius:15px}
+.personal-card h3{margin:0 0 7px;color:#f3d39b;font-size:17px}
+.personal-card>p{margin:0 0 14px;color:var(--muted);font-size:11px;line-height:1.8}
+.personal-items{display:grid;gap:9px;max-height:340px;overflow:auto}
+.personal-item{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px;background:#0b1018;border:1px solid var(--line);border-radius:9px;color:inherit;text-decoration:none}
+.personal-item img{width:48px;height:68px;object-fit:cover;border-radius:5px;background:var(--panel2)}
+.personal-item strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.personal-item small{display:block;margin-top:5px;color:var(--muted);font-size:10px}
+.personal-item .item-arrow{color:var(--accent);font-size:16px}
+.personal-empty{padding:18px 10px;text-align:center;color:var(--muted);font-size:11px;line-height:1.9;background:#0b1018;border:1px dashed var(--line);border-radius:9px}
+.personal-login{display:grid;gap:9px;align-content:center;min-height:160px;text-align:center}
+.personal-login button{border:1px solid #e6b45c66;border-radius:8px;background:#e6b45c;color:#17130b;font-weight:800;padding:10px}
+.personal-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.personal-stat{padding:13px 10px;background:#0b1018;border:1px solid var(--line);border-radius:10px}
+.personal-stat strong{display:block;color:var(--accent);font-size:24px;line-height:1.2}
+.personal-stat span{display:block;margin-top:5px;color:var(--muted);font-size:10px}
+.personal-footnote{margin-top:12px!important;font-size:10px!important}
+@media(max-width:950px){.personal-grid{grid-template-columns:1fr 1fr}.personal-card:last-child{grid-column:1/-1}}
+@media(max-width:650px){.personal-hub{padding:8px 5% 40px}.personal-grid{grid-template-columns:1fr}.personal-card:last-child{grid-column:auto}.personal-card{padding:15px}}
