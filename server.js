@@ -133,7 +133,7 @@ async function initializeDatabase() {
     const backup = JSON.parse(
       await require("fs").promises.readFile(restoreFile, "utf8")
     );
-    if (!Array.isArray(backup.titles) || backup.titles.length !== 889) {
+    if (!Array.isArray(backup.titles) || backup.titles.length !== 891) {
       throw new Error("Recovery snapshot failed validation.");
     }
 
