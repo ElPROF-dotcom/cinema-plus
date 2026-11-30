@@ -42,6 +42,19 @@
     <div class="hero-progress"><span id="trendingHeroProgress"></span></div>
   </section>
 
+  <section class="content-section" id="catalog">
+    <div class="section-head">
+      <div><span class="eyebrow muted">اختار حكايتك</span><h2 id="sectionTitle">اكتشف <em>المحتوى</em></h2></div>
+      <div class="filters">
+        <select id="category"><option value="">كل التصنيفات</option></select>
+        <select id="sort"><option value="new">الأحدث</option><option value="rating">الأعلى تقييماً</option><option value="old">الأقدم</option></select>
+      </div>
+    </div>
+    <div class="chips"><button class="chip selected" data-filter="">الكل</button><button class="chip" data-filter="movie">أفلام</button><button class="chip" data-filter="series">مسلسلات</button></div>
+    <div class="grid" id="grid"><div class="loading">جاري تحميل المحتوى...</div></div>
+    <p class="empty hidden" id="empty">لا توجد نتائج مطابقة لبحثك.</p>
+  </section>
+
   <section class="content-section discovery-section hidden" id="trendingMoviesSection">
     <div class="section-head"><div><span class="eyebrow muted">الأكثر رواجًا هذا الأسبوع</span><h2>تريند <em>الأفلام</em></h2></div></div>
     <div class="grid" id="trendingMoviesGrid"></div>
@@ -59,18 +72,6 @@
     <div class="grid" id="latestSeriesGrid"></div>
   </section>
 
-  <section class="content-section" id="catalog">
-    <div class="section-head">
-      <div><span class="eyebrow muted">اختار حكايتك</span><h2 id="sectionTitle">اكتشف <em>المحتوى</em></h2></div>
-      <div class="filters">
-        <select id="category"><option value="">كل التصنيفات</option></select>
-        <select id="sort"><option value="new">الأحدث</option><option value="rating">الأعلى تقييماً</option><option value="old">الأقدم</option></select>
-      </div>
-    </div>
-    <div class="chips"><button class="chip selected" data-filter="">الكل</button><button class="chip" data-filter="movie">أفلام</button><button class="chip" data-filter="series">مسلسلات</button></div>
-    <div class="grid" id="grid"><div class="loading">جاري تحميل المحتوى...</div></div>
-    <p class="empty hidden" id="empty">لا توجد نتائج مطابقة لبحثك.</p>
-  </section>
 
   <section class="feature-strip"><div><span class="eyebrow">CINEMA PLUS</span><h2>ليلتك تستاهل <em>فيلم حلو.</em></h2><p>مكتبة منظمة تساعدك تكتشف عملك القادم.</p></div><a href="#catalog" class="text-link">تصفح المكتبة <b>←</b></a></section>
 </main>
