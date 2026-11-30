@@ -1492,7 +1492,7 @@ app.get("/sitemap.xml", asyncRoute(async (req, res) => {
     ...result.rows.map(row => ({
       loc: siteUrl + "/title/" + encodeURIComponent(row.id),
       lastmod: row.created_at ? new Date(row.created_at).toISOString().slice(0, 10) : ""
-    }))
+    })),
     ...articleRows.rows.map(row => ({ loc: siteUrl + "/magazine/" + encodeURIComponent(row.slug), lastmod: row.updated_at ? new Date(row.updated_at).toISOString().slice(0, 10) : "" }))
   ];
 
