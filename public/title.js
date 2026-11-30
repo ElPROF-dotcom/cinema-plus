@@ -13,7 +13,12 @@ async function loadOfficialProviders(titleId) {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "تعذر تحميل منصات المشاهدة.");
 
-    const providers = data.providers;
+    const regions = Array.isArray(data.regions) ? data.regions : [];
+    if (!data.available || !regions.length) {
+      target.closest(".title-section")?.remove();
+      return;
+    }
+
     const groups = [
       ["flatrate", "اشتراك"],
       ["free", "مجاني"],
@@ -21,42 +26,38 @@ async function loadOfficialProviders(titleId) {
       ["rent", "استئجار"],
       ["buy", "شراء"]
     ];
-
-    const availableGroups = groups
-      .map(([key, label]) => ({
-        label,
-        items: Array.isArray(providers?.[key]) ? providers[key] : []
-      }))
-      .filter(group => group.items.length);
-
-    if (!data.available || !availableGroups.length) {
-      target.closest(".title-section")?.remove();
-      return;
-    }
+    const regionNames = new Intl.DisplayNames(["ar"], { type: "region" });
     target.closest(".title-section").hidden = false;
-
-    const watchLink = providers.link || data.link || "";
-    const safeLink = /^https:\/\//i.test(watchLink) ? watchLink : "";
-    target.innerHTML = availableGroups.map(group =>
-      '<div class="title-credit-list" style="margin-bottom:16px"><strong>' + esc(group.label) + ':</strong><div class="play-links">' +
-      group.items.map(provider => {
-        const logo = provider.logo_path ? "https://image.tmdb.org/t/p/w92" + provider.logo_path : "";
-        const name = esc(provider.provider_name || "منصة مشاهدة");
-        const item = (logo ? '<img src="' + esc(logo) + '" alt="" loading="lazy" style="width:36px;height:36px;object-fit:contain;vertical-align:middle;margin-left:8px;border-radius:8px">' : "") + name;
-        return safeLink
-          ? '<a class="outline" href="' + esc(safeLink) + '" target="_blank" rel="noopener noreferrer">' + item + '</a>'
-          : '<span class="title-credit-chip">' + item + '</span>';
-      }).join("") +
-      '</div></div>'
-    ).join("") +
-    (safeLink ? '<a class="primary" href="' + esc(safeLink) + '" target="_blank" rel="noopener noreferrer">عرض خيارات المشاهدة على TMDB</a>' : '') +
-    '<p class="muted" style="margin-top:12px;font-size:12px">بيانات التوفر مقدمة من JustWatch عبر TMDB.</p>';
+    target.innerHTML = regions.map(region => {
+      const countryName = regionNames.of(region.region) || region.region;
+      const providerGroups = groups.map(([key, label]) => ({
+        label,
+        items: Array.isArray(region.providers?.[key]) ? region.providers[key] : []
+      })).filter(group => group.items.length);
+      const safeLink = /^https:\/\//i.test(region.link || "") ? region.link : "";
+      return '<div class="provider-region" style="margin-bottom:22px">' +
+        '<h3 style="margin:0 0 12px">' + esc(countryName) + ' <small class="muted">(' + esc(region.region) + ')</small></h3>' +
+        providerGroups.map(group =>
+          '<div class="title-credit-list" style="margin-bottom:14px"><strong>' + esc(group.label) + ':</strong><div class="play-links">' +
+          group.items.map(provider => {
+            const logo = provider.logo_path ? "https://image.tmdb.org/t/p/w92" + provider.logo_path : "";
+            const name = esc(provider.provider_name || "منصة مشاهدة");
+            const item = (logo ? '<img src="' + esc(logo) + '" alt="" loading="lazy" style="width:36px;height:36px;object-fit:contain;vertical-align:middle;margin-left:8px;border-radius:8px">' : "") + name;
+            return safeLink
+              ? '<a class="outline" href="' + esc(safeLink) + '" target="_blank" rel="noopener noreferrer">' + item + '</a>'
+              : '<span class="title-credit-chip">' + item + '</span>';
+          }).join("") +
+          '</div></div>'
+        ).join("") +
+        (safeLink ? '<a class="primary" href="' + esc(safeLink) + '" target="_blank" rel="noopener noreferrer">عرض خيارات المشاهدة في ' + esc(countryName) + '</a>' : '') +
+      '</div>';
+    }).join("") +
+    '<p class="muted" style="margin-top:12px;font-size:12px">' + esc(data.attribution || "بيانات التوفر مقدمة من JustWatch عبر TMDB.") + '</p>';
   } catch (error) {
     target.closest(".title-section")?.remove();
     console.warn("Watch providers lookup failed:", error.message);
   }
 }
-
 async function load() {
   const id = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop() || "");
   try {
