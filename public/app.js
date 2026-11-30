@@ -31,6 +31,87 @@ function bindMovieCards(root){
     toggleFavorite(b.dataset.fav,b);
   }));
 }
+
+let trendingHeroItems = [];
+let trendingHeroIndex = 0;
+let trendingHeroTimer = null;
+let trendingHeroPaused = false;
+
+function renderTrendingHero(items){
+  const hero=$("#hero"), content=$("#trendingHeroContent"), backdrop=$("#trendingHeroBackdrop"), dots=$("#trendingHeroDots");
+  if(!hero||!content||!backdrop||!dots)return;
+  trendingHeroItems=(Array.isArray(items)?items:[]).filter(item=>item&&item.id);
+  if(!trendingHeroItems.length){
+    content.innerHTML='<span class="eyebrow"><i></i> CINEMA PLUS</span><h1>اكتشف عالم <em>السينما</em></h1><p>أحدث الأفلام والمسلسلات في مكان واحد.</p><div class="hero-buttons"><a class="primary" href="#catalog">تصفح المكتبة <b>←</b></a></div>';
+    backdrop.removeAttribute("src");
+    dots.innerHTML="";
+    const counter=$("#trendingHeroCounter");
+    if(counter)counter.textContent="لا توجد أفلام تريند حاليًا";
+    return;
+  }
+  trendingHeroIndex=0;
+  dots.innerHTML=trendingHeroItems.map((item,index)=>'<button type="button" class="hero-dot'+(index===0?' active':'')+'" data-hero-index="'+index+'" aria-label="عرض الفيلم '+(index+1)+'"></button>').join("");
+  dots.querySelectorAll("[data-hero-index]").forEach(button=>button.addEventListener("click",()=>showTrendingHero(Number(button.dataset.heroIndex),true)));
+  showTrendingHero(0,false);
+  startTrendingHero();
+}
+
+function showTrendingHero(index,resetTimer=true){
+  if(!trendingHeroItems.length)return;
+  trendingHeroIndex=(index+trendingHeroItems.length)%trendingHeroItems.length;
+  const item=trendingHeroItems[trendingHeroIndex];
+  const content=$("#trendingHeroContent"), backdrop=$("#trendingHeroBackdrop"), dots=$("#trendingHeroDots"), counter=$("#trendingHeroCounter");
+  if(!content||!backdrop||!dots)return;
+  const image=item.backdrop||item.poster||"";
+  backdrop.src=/^https?:\/\//i.test(image)?image:"";
+  backdrop.alt="";
+  const title=item.title||"عمل مميز";
+  const kind=item.kind==="series"?"مسلسل":"فيلم";
+  const rating=Number(item.rating||0).toFixed(1);
+  content.classList.remove("hero-content-enter");
+  void content.offsetWidth;
+  content.innerHTML=
+    '<span class="eyebrow"><i></i> تريند CINEMA PLUS · '+kind+'</span>'+
+    '<div class="hero-kicker">#'+String(trendingHeroIndex+1).padStart(2,"0")+' في الأكثر رواجًا</div>'+
+    '<h1>'+esc(title)+'</h1>'+
+    '<div class="hero-facts"><span class="hero-rating">★ '+rating+'</span>'+(item.year?'<span>'+esc(item.year)+'</span>':"")+'<span>'+kind+'</span></div>'+
+    '<p>'+esc(item.description||"اكتشف تفاصيل العمل وأبطاله في CINEMA PLUS.")+'</p>'+
+    '<div class="hero-buttons"><a class="primary" href="/title/'+encodeURIComponent(item.id)+'">التفاصيل الكاملة <b>←</b></a><a class="hero-secondary" href="#catalog">تصفح المكتبة</a></div>';
+  content.classList.add("hero-content-enter");
+  dots.querySelectorAll(".hero-dot").forEach((dot,i)=>{
+    dot.classList.toggle("active",i===trendingHeroIndex);
+    dot.setAttribute("aria-current",i===trendingHeroIndex?"true":"false");
+  });
+  if(counter)counter.textContent=String(trendingHeroIndex+1).padStart(2,"0")+" / "+String(trendingHeroItems.length).padStart(2,"0");
+  if(resetTimer)startTrendingHero();
+}
+
+function stopTrendingHero(){
+  if(trendingHeroTimer){clearInterval(trendingHeroTimer);trendingHeroTimer=null;}
+}
+function startTrendingHero(){
+  stopTrendingHero();
+  if(trendingHeroPaused||trendingHeroItems.length<2)return;
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  trendingHeroTimer=setInterval(()=>showTrendingHero(trendingHeroIndex+1,false),6500);
+}
+function initTrendingHeroControls(){
+  const hero=$("#hero");
+  if(!hero||hero.dataset.controlsReady)return;
+  hero.dataset.controlsReady="true";
+  $("#trendingHeroPrev")?.addEventListener("click",()=>showTrendingHero(trendingHeroIndex-1,true));
+  $("#trendingHeroNext")?.addEventListener("click",()=>showTrendingHero(trendingHeroIndex+1,true));
+  $("#trendingHeroPause")?.addEventListener("click",()=>{
+    trendingHeroPaused=!trendingHeroPaused;
+    const button=$("#trendingHeroPause");
+    if(button){button.textContent=trendingHeroPaused?"▶":"Ⅱ";button.setAttribute("aria-label",trendingHeroPaused?"تشغيل التبديل التلقائي":"إيقاف التبديل التلقائي");}
+    if(trendingHeroPaused)stopTrendingHero();else startTrendingHero();
+  });
+  hero.addEventListener("mouseenter",stopTrendingHero);
+  hero.addEventListener("mouseleave",startTrendingHero);
+  document.addEventListener("visibilitychange",()=>document.hidden?stopTrendingHero():startTrendingHero());
+}
+
 async function loadDiscovery(){
   const shelves=[
     ["trending_movies","trendingMoviesSection","trendingMoviesGrid"],
@@ -40,6 +121,7 @@ async function loadDiscovery(){
   ];
   try{
     const {groups}=await api("/api/discovery");
+    renderTrendingHero(groups?.trending_movies||[]);
     for(const [key,sectionId,gridId] of shelves){
       const section=document.getElementById(sectionId);
       const grid=document.getElementById(gridId);
@@ -305,5 +387,6 @@ $("#heroFeatured").onclick=()=>{activeKind="";$("#search").value="";loadTitles()
 $("#search").addEventListener("input",()=>loadTitles());$("#category").addEventListener("change",loadTitles);$("#sort").addEventListener("change",loadTitles);
 $$("[data-kind]").forEach(a=>a.addEventListener("click",()=>{activeKind=a.dataset.kind;$$("[data-kind]").forEach(x=>x.classList.toggle("active",x===a));$$(".chip").forEach(x=>x.classList.toggle("selected",x.dataset.filter===activeKind));loadTitles()}));
 $$(".chip").forEach(b=>b.addEventListener("click",()=>{activeKind=b.dataset.filter;$$(".chip").forEach(x=>x.classList.toggle("selected",x===b));loadTitles()}));
+initTrendingHeroControls();
 $("#yearNow").textContent=new Date().getFullYear();
 (async()=>{await initUser();const parts=location.pathname.split("/").filter(Boolean);const id=parts.length===2&&["title","movie"].includes(parts[0])?Number(parts[1]):0;if(Number.isSafeInteger(id)&&id>0){await renderStandaloneDetail(id);return;}await loadCategories();await Promise.all([loadTitles(),loadDiscovery()]);})();
