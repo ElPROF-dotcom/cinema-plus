@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/interactive-features.css">
   <link rel="stylesheet" href="/personal-features.css">
+  <link rel="stylesheet" href="/discovery-tools.css">
 </head>
 <body>
 <header class="topbar">
@@ -108,6 +109,35 @@
     </div>
   </section>
 
+  <section class="discovery-tools" id="discoveryTools" aria-labelledby="discoveryToolsTitle">
+    <div class="section-head">
+      <div><span class="eyebrow muted">اختار واكتشف وقارن</span><h2 id="discoveryToolsTitle">اكتشاف <em>بمزاجك</em></h2></div>
+    </div>
+    <div class="discovery-tools-grid">
+      <article class="discovery-tool-card">
+        <h3>🎭 اكتشف حسب مزاجك</h3>
+        <p>اختار النوع اللي بتحبه وشوف الأعمال المسجلة في مكتبتنا.</p>
+        <div class="mood-chips" id="moodChips" aria-label="اختيار نوع الفيلم"></div>
+        <div class="discovery-results" id="moodResults" aria-live="polite"><div class="discovery-message">جاري تحميل الترشيحات...</div></div>
+      </article>
+      <article class="discovery-tool-card">
+        <h3>⚖️ قارن بين عملين</h3>
+        <p>قارن التقييم والسنة والنوع والتصنيف قبل ما تختار.</p>
+        <div class="compare-controls">
+          <select id="compareFirst" aria-label="اختيار العمل الأول"><option value="">جاري تحميل المكتبة...</option></select>
+          <select id="compareSecond" aria-label="اختيار العمل الثاني"><option value="">جاري تحميل المكتبة...</option></select>
+        </div>
+        <div class="compare-result" id="compareResults" aria-live="polite"><div class="discovery-message">جاري تجهيز المقارنة...</div></div>
+      </article>
+      <article class="discovery-tool-card wide-card">
+        <h3>🍿 قوائم سينمائية جاهزة</h3>
+        <p>مجموعات سريعة تساعدك تلاقي حاجة تتفرج عليها من مكتبة CINEMA PLUS.</p>
+        <div class="collection-chips" id="collectionChips" aria-label="اختيار قائمة سينمائية"></div>
+        <div class="discovery-results" id="collectionResults" aria-live="polite"><div class="discovery-message">جاري تجهيز القوائم...</div></div>
+      </article>
+    </div>
+  </section>
+
   <section class="content-section discovery-section hidden" id="trendingMoviesSection">
     <div class="section-head"><div><span class="eyebrow muted">الأكثر رواجًا هذا الأسبوع</span><h2>تريند <em>الأفلام</em></h2></div></div>
     <div class="grid" id="trendingMoviesGrid"></div>
@@ -188,4 +218,5 @@
 <script src="/app.js"></script>
 <script src="/interactive-features.js" defer></script>
 <script src="/personal-features.js" defer></script>
+<script src="/discovery-tools.js" defer></script>
 </body></html>
