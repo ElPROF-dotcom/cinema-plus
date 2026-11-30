@@ -63,6 +63,7 @@ function showTrendingHero(index,resetTimer=true){
   const content=$("#trendingHeroContent"), backdrop=$("#trendingHeroBackdrop"), dots=$("#trendingHeroDots"), counter=$("#trendingHeroCounter");
   if(!content||!backdrop||!dots)return;
   const image=item.backdrop||item.poster||"";
+  backdrop.onerror=()=>{const poster=item.poster||"";if(poster&&poster!==backdrop.src&&/^https?:\/\//i.test(poster))backdrop.src=poster;};
   backdrop.src=/^https?:\/\//i.test(image)?image:"";
   backdrop.alt="";
   const title=item.title||"عمل مميز";
@@ -383,7 +384,7 @@ $("#titleForm").addEventListener("submit",async e=>{
   try{await api(editingId?"/api/admin/titles/"+editingId:"/api/admin/titles",{method:editingId?"PUT":"POST",body:JSON.stringify(body)});f.reset();editingId=null;f.elements.id.value="";await loadAdminList();await loadTitles();await loadCategories();toast("تم حفظ المحتوى بنجاح")}catch(err){$("#adminError").textContent=err.message}
 });
 $("#favoritesBtn").onclick=showFavorites;
-$("#heroFeatured").onclick=()=>{activeKind="";$("#search").value="";loadTitles();$("#catalog").scrollIntoView()};
+$("#heroFeatured")?.addEventListener("click",()=>{activeKind="";$("#search").value="";loadTitles();$("#catalog").scrollIntoView()});
 $("#search").addEventListener("input",()=>loadTitles());$("#category").addEventListener("change",loadTitles);$("#sort").addEventListener("change",loadTitles);
 $$("[data-kind]").forEach(a=>a.addEventListener("click",()=>{activeKind=a.dataset.kind;$$("[data-kind]").forEach(x=>x.classList.toggle("active",x===a));$$(".chip").forEach(x=>x.classList.toggle("selected",x.dataset.filter===activeKind));loadTitles()}));
 $$(".chip").forEach(b=>b.addEventListener("click",()=>{activeKind=b.dataset.filter;$$(".chip").forEach(x=>x.classList.toggle("selected",x===b));loadTitles()}));
