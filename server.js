@@ -519,7 +519,7 @@ async function fetchTitleCredits(title) {
     }
   }
 
-  const cast = castSource.slice(0, 20).map(person => {
+  const cast = castSource.slice(0, 100).map(person => {
     const role = person.character ||
       (Array.isArray(person.roles) ? person.roles.map(item => item.character).filter(Boolean).join(" / ") : "");
     return {
