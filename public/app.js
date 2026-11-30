@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 let token = localStorage.getItem("cp_token") || "";
-let currentUser = null, activeKind = "", allTitles = [], authMode = "login", editingId = null, phoneAuthMode = "register", phoneChallengeStarted = false;
+let currentUser = null, activeKind = "", allTitles = [], authMode = "login", editingId = null;
 const fallbackPoster = "https://images.unsplash.com/photo-1489599849927-2ee91c9b7c2d?auto=format&fit=crop&w=600&q=80";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function api(url, options={}) {
@@ -303,34 +303,13 @@ function renderAuth(){
   $("#switchAuth").innerHTML=authMode==="login"?'ليس لديك حساب؟ <button>إنشاء حساب</button>':'لديك حساب بالفعل؟ <button>تسجيل الدخول</button>';
   $("#switchAuth button").onclick=()=>{authMode=authMode==="login"?"register":"login";renderAuth()};
   $("#authError").textContent="";
-  phoneChallengeStarted=false;
-  $("#phoneCodeField").classList.add("hidden");$("#phoneVerifyCode").classList.add("hidden");$("#phoneSendCode").classList.remove("hidden");
-  $("#phoneNameField").classList.toggle("hidden",phoneAuthMode==="login");
 }
 $("#emailMethod").onclick=()=>{ $("#emailMethod").classList.add("active");$("#phoneMethod").classList.remove("active");$("#emailAuthPanel").classList.remove("hidden");$("#phoneAuthPanel").classList.add("hidden");$("#authError").textContent="";};
-$("#phoneMethod").onclick=()=>{ $("#phoneMethod").classList.add("active");$("#emailMethod").classList.remove("active");$("#phoneAuthPanel").classList.remove("hidden");$("#emailAuthPanel").classList.add("hidden");$("#authError").textContent="";};
-$("#phoneModeToggle").onclick=()=>{phoneAuthMode=phoneAuthMode==="register"?"login":"register";phoneChallengeStarted=false;$("#phoneNameField").classList.toggle("hidden",phoneAuthMode==="login");$("#phoneModeToggle").textContent=phoneAuthMode==="register"?"لديك حساب؟ تسجيل الدخول":"ليس لديك حساب؟ إنشاء حساب";$("#phoneCodeField").classList.add("hidden");$("#phoneVerifyCode").classList.add("hidden");$("#phoneSendCode").classList.remove("hidden");};
-$("#phoneSendCode").onclick=async()=>{
-  const phone=$("#phoneNumber").value.trim(),name=$("#phoneName").value.trim();
-  $("#authError").textContent="";
-  try{
-    const data=await api("/api/auth/phone/start",{method:"POST",body:JSON.stringify({phone,name,mode:phoneAuthMode})});
-    phoneChallengeStarted=true;$("#phoneCodeField").classList.remove("hidden");$("#phoneVerifyCode").classList.remove("hidden");$("#phoneSendCode").classList.add("hidden");toast(data.message||"تم إرسال كود التحقق.");
-  }catch(err){$("#authError").textContent=err.message}
-};
-$("#phoneVerifyCode").onclick=async()=>{
-  const phone=$("#phoneNumber").value.trim(),name=$("#phoneName").value.trim(),code=$("#phoneCode").value.trim();
-  $("#authError").textContent="";
-  try{
-    const data=await api("/api/auth/phone/verify",{method:"POST",body:JSON.stringify({phone,name,code,mode:phoneAuthMode})});
-    token=data.token;currentUser=data.user;localStorage.setItem("cp_token",token);closeModals();updateAccount();toast("تم تأكيد رقمك، أهلاً بك في CINEMA PLUS");
-  }catch(err){$("#authError").textContent=err.message}
-};
 $("#authForm").addEventListener("submit",async e=>{
   e.preventDefault();const fd=new FormData(e.currentTarget),body=Object.fromEntries(fd.entries());
   try{
     const data=await api("/api/auth/"+authMode,{method:"POST",body:JSON.stringify(body)});
-    token=data.token;currentUser=data.user;localStorage.setItem("cp_token",token);closeModals();updateAccount();toast("أهلاً بك في CINEMA PLUS");
+    token=data.token;currentUser=data.user;localStorage.setItem("cp_token",token);closeModals();updateAccount();toast("أهلاً بك في CINEMA PLUS");loadMemberClub();
   }catch(err){$("#authError").textContent=err.message}
 });
 function updateAccount(){
@@ -338,8 +317,31 @@ function updateAccount(){
   if(currentUser){b.textContent=currentUser.name.split(" ")[0];b.onclick=()=>{if(currentUser.role==="admin")openAdmin();else if(confirm("هل تريد تسجيل الخروج؟"))logout()};}
   else{b.textContent="دخول";b.onclick=openAuth}
 }
+
+async function openMemberClub(){
+  if(!token){openAuth();return}
+  $("#memberClub").scrollIntoView({behavior:"smooth",block:"start"});
+  await loadMemberClub();
+}
+async function loadMemberClub(){
+  try{
+    const [profile,board,quiz]=await Promise.all([api("/api/club/profile"),api("/api/club/leaderboard"),api("/api/club/quiz")]);
+    const p=profile.profile;
+    $("#clubProfile").innerHTML=`<strong>👤 ${esc(p.name)}</strong><span>النقاط: <b>${p.points}</b></span><span>الإجابات الصحيحة: <b>${p.correct_answers}</b></span><span>اشتراكات السحب: <b>${p.draw_entries}</b></span><small>${esc(p.email)}</small>`;
+    $("#clubLeaderboard").innerHTML=board.leaders.map((x,i)=>`<div class="club-rank"><span>${i+1}. ${esc(x.name)}</span><b>${x.points} نقطة</b></div>`).join("")||"لا يوجد ترتيب بعد.";
+    if(quiz.attempted){$("#dailyQuiz").innerHTML=`<b>${quiz.result.is_correct?"إجابتك صحيحة!":"انتهت محاولة اليوم"}</b><p>${quiz.result.points_awarded} نقطة مكتسبة</p>`;}
+    else $("#dailyQuiz").innerHTML=`<b>${esc(quiz.question)}</b><div class="quiz-options">${quiz.options.map(x=>`<button type="button" data-quiz-answer="${esc(x)}">${esc(x)}</button>`).join("")}</div><small>تحدي يوم ${esc(String(quiz.day).slice(0,10))}</small>`;
+    $$("[data-quiz-answer]").forEach(b=>b.onclick=async()=>{ $$("#dailyQuiz button").forEach(x=>x.disabled=true);try{const r=await api("/api/club/quiz/answer",{method:"POST",body:JSON.stringify({answer:b.dataset.quizAnswer})});$("#dailyQuiz").innerHTML=`<b>${esc(r.message)}</b>`;await loadMemberClub()}catch(e){toast(e.message);await loadMemberClub()}});
+  }catch(e){$("#clubProfile").textContent=e.message;$("#dailyQuiz").textContent=e.message}
+}
+$("#randomPick").onclick=async()=>{
+  const box=$("#randomResult");box.textContent="بندورلك على اختيار مناسب...";
+  try{const kind=$("#randomKind").value;const d=await api("/api/club/random"+(kind?"?kind="+kind:""));const t=d.title;box.innerHTML=`<a class="club-picked" href="/title/${Number(t.id)}"><img src="${esc(t.poster||fallbackPoster)}" alt=""><span><b>${esc(t.title)}</b><small>${esc(t.kind==="movie"?"فيلم":"مسلسل")} · ${esc(t.year||"—")} · ★ ${Number(t.rating||0).toFixed(1)}</small><em>افتح التفاصيل ←</em></span></a>`}catch(e){box.textContent=e.message}
+};
+$("#drawEnter").onclick=async()=>{try{const d=await api("/api/club/draw/enter",{method:"POST"});$("#drawStatus").textContent=d.message;await loadMemberClub()}catch(e){toast(e.message)}};
+$("#clubRefresh").onclick=loadMemberClub;
 function logout(){token="";currentUser=null;localStorage.removeItem("cp_token");updateAccount();toast("تم تسجيل الخروج")}
-async function initUser(){if(!token){updateAccount();return}try{const d=await api("/api/me");currentUser=d.user;updateAccount()}catch{logout()}}
+async function initUser(){if(!token){updateAccount();return}try{const d=await api("/api/me");currentUser=d.user;updateAccount();if(document.querySelector("#memberClub"))loadMemberClub()}catch{logout()}}
 async function showFavorites(){
   if(!token){openAuth();return}
   try{const {titles}=await api("/api/favorites");$("#sectionTitle").innerHTML="قائمتي <em>المفضلة</em>";$("#grid").innerHTML=titles.map(card).join("");$("#empty").classList.toggle("hidden",titles.length>0);$("#catalog").scrollIntoView();$$(".movie-card").forEach(c=>c.onclick=()=>openDetail(c.dataset.id))}catch(e){toast(e.message)}
