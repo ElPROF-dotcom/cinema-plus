@@ -589,26 +589,86 @@ app.get("/api/titles/:id", asyncRoute(async (req, res) => {
   res.json({ title });
 }));
 
-// منصات المشاهدة الرسمية عالميًا (بيانات JustWatch عبر TMDB)
+// مطابقة العمل مع TMDB عند غياب المعرّف، مع قبول التطابق الدقيق فقط لتجنب ربط فيلم خاطئ.
+function normalizeTitleForMatch(value) {
+  return String(value || "")
+    .normalize("NFKD")
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+async function resolveMissingTmdbId(title) {
+  if (title.tmdb_id) return Number(title.tmdb_id);
+  const mediaPath = title.kind === "movie" ? "movie" : "tv";
+  const candidates = [...new Set([title.original_title, title.title].filter(Boolean))];
+
+  for (const query of candidates) {
+    const yearParam = title.year
+      ? (title.kind === "movie" ? `&year=${encodeURIComponent(title.year)}` : `&first_air_date_year=${encodeURIComponent(title.year)}`)
+      : "";
+    const data = await tmdbRequest(`search/${mediaPath}?query=${encodeURIComponent(query)}&language=ar-SA&page=1&include_adult=false${yearParam}`);
+    const wanted = normalizeTitleForMatch(query);
+    const match = (data.results || []).find(item => {
+      const names = [item.title, item.name, item.original_title, item.original_name]
+        .map(normalizeTitleForMatch).filter(Boolean);
+      if (!names.includes(wanted)) return false;
+      const date = item.release_date || item.first_air_date || "";
+      const foundYear = Number(date.slice(0, 4)) || null;
+      return !title.year || !foundYear || Number(title.year) === foundYear;
+    });
+    if (match?.id) {
+      const saved = await pool.query(
+        "UPDATE titles SET tmdb_id = $1 WHERE id = $2 AND (tmdb_id IS NULL OR tmdb_id <> $1) RETURNING tmdb_id",
+        [match.id, title.id]
+      );
+      return Number(saved.rows[0]?.tmdb_id || match.id);
+    }
+  }
+  return null;
+}
+
+// منصات المشاهدة الرسمية: بيانات التوفر من TMDB/JustWatch، وروابط العروض حسب الدولة.
 const watchProvidersCache = new Map();
 app.get("/api/titles/:id/watch-providers", asyncRoute(async (req, res) => {
   const result = await pool.query(
-    "SELECT id, kind, tmdb_id FROM titles WHERE id = $1 AND status = 'published'",
+    "SELECT id, title, original_title, year, kind, tmdb_id FROM titles WHERE id = $1 AND status = 'published'",
     [req.params.id]
   );
   const title = result.rows[0];
   if (!title) return res.status(404).json({ error: "المحتوى غير موجود." });
-  if (!title.tmdb_id) {
-    return res.json({ available: false, regions: [], attribution: "بيانات التوفر مقدمة من JustWatch عبر TMDB." });
+
+  let tmdbId = Number(title.tmdb_id) || null;
+  if (!tmdbId) tmdbId = await resolveMissingTmdbId(title);
+  if (!tmdbId) {
+    return res.json({
+      available: false, regions: [], matched: false,
+      message: "تعذر مطابقة هذا العمل بدقة مع قاعدة TMDB؛ لم نعرض روابط قد تخص عملًا آخر.",
+      attribution: "بيانات التوفر مقدمة من JustWatch عبر TMDB."
+    });
   }
 
-  const cacheKey = title.kind + ":" + title.tmdb_id + ":ALL";
+  const cacheKey = title.kind + ":" + tmdbId + ":ALL";
   const cached = watchProvidersCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return res.json(cached.data);
 
   const mediaPath = title.kind === "movie" ? "movie" : "tv";
-  const data = await tmdbRequest(`${mediaPath}/${title.tmdb_id}/watch/providers`);
-  const groups = data.results || {};
+  let data = await tmdbRequest(`${mediaPath}/${tmdbId}/watch/providers`);
+  let groups = data.results || {};
+
+  // لو المعرّف القديم لا يعيد أي عروض، أعد المطابقة بالاسم والسنة مرة واحدة.
+  const hasProviders = Object.values(groups).some(p =>
+    ["flatrate", "free", "ads", "rent", "buy"].some(key => Array.isArray(p?.[key]) && p[key].length)
+  );
+  if (!hasProviders && title.tmdb_id) {
+    const matchedId = await resolveMissingTmdbId({ ...title, tmdb_id: null });
+    if (matchedId && matchedId !== tmdbId) {
+      tmdbId = matchedId;
+      data = await tmdbRequest(`${mediaPath}/${tmdbId}/watch/providers`);
+      groups = data.results || {};
+    }
+  }
+
   const regions = Object.entries(groups).map(([region, providers]) => ({
     region,
     providers,
@@ -621,9 +681,11 @@ app.get("/api/titles/:id/watch-providers", asyncRoute(async (req, res) => {
   const response = {
     available: regions.length > 0,
     regions,
+    matched: true,
+    message: regions.length ? "" : "لم تُسجّل TMDB/JustWatch عروض مشاهدة لهذا العمل حاليًا. هذا لا يؤكد عدم توفره على جميع المنصات.",
     attribution: "بيانات التوفر مقدمة من JustWatch عبر TMDB."
   };
-  watchProvidersCache.set(cacheKey, { data: response, expiresAt: Date.now() + 12 * 60 * 60 * 1000 });
+  watchProvidersCache.set(cacheKey, { data: response, expiresAt: Date.now() + 6 * 60 * 60 * 1000 });
   res.json(response);
 }));
 

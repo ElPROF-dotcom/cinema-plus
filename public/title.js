@@ -14,10 +14,6 @@ async function loadOfficialProviders(titleId) {
     if (!response.ok) throw new Error(data.error || "تعذر تحميل منصات المشاهدة.");
 
     const regions = Array.isArray(data.regions) ? data.regions : [];
-    if (!regions.length) {
-      target.closest(".title-section")?.remove();
-      return;
-    }
 
     const groups = [
       ["flatrate", "اشتراك"],
@@ -55,13 +51,13 @@ async function loadOfficialProviders(titleId) {
     target.closest(".title-section").hidden = false;
     target.innerHTML =
       '<section class="provider-region-group"><h3>المشاهدة في مصر</h3>' +
-      (egypt ? renderRegion(egypt) : '<p class="muted">لا توجد حاليًا بيانات مؤكدة عن منصات توفر هذا العمل في مصر.</p>') +
+      (egypt ? renderRegion(egypt) : '<p class="muted">لا توجد عروض مسجلة لهذا العمل في مصر ضمن البيانات المتاحة حاليًا.</p>') +
       '</section>' +
       '<section class="provider-region-group" style="margin-top:24px"><h3>المشاهدة عالميًا</h3>' +
-      (worldwide.length ? worldwide.map(renderRegion).join("") : '<p class="muted">لا توجد بيانات توفر لهذا العمل خارج مصر حاليًا.</p>') +
+      (worldwide.length ? worldwide.map(renderRegion).join("") : '<p class="muted">لا توجد عروض مسجلة في دول أخرى ضمن البيانات المتاحة حاليًا.</p>') +
       '</section>' +
       '<p class="muted" style="margin-top:12px;font-size:12px">أسماء المنصات وأنواع التوفر مأخوذة من TMDB عبر JustWatch. الرابط يفتح صفحة خيارات العمل في الدولة، وليس رابط تشغيل مباشرًا داخل المنصة. بيانات التوفر لا تتضمن روابط تنزيل مباشرة. ' +
-      esc(data.attribution || "بيانات التوفر مقدمة من JustWatch عبر TMDB.") + '</p>';
+      esc(data.message || "") + ' ' + esc(data.attribution || "بيانات التوفر مقدمة من JustWatch عبر TMDB.") + '</p>';
   } catch (error) {
     const section = target.closest(".title-section");
     if (section) section.hidden = false;
