@@ -111,6 +111,7 @@ async function initializeDatabase() {
     ALTER TABLE titles ADD COLUMN IF NOT EXISTS episodes_count INTEGER;
     ALTER TABLE titles ADD COLUMN IF NOT EXISTS metadata_updated_at TIMESTAMPTZ;
     ALTER TABLE titles ADD COLUMN IF NOT EXISTS discovery_tags TEXT[] NOT NULL DEFAULT '{}';
+    ALTER TABLE titles ADD COLUMN IF NOT EXISTS discovery_positions JSONB NOT NULL DEFAULT '{}'::jsonb;
     CREATE INDEX IF NOT EXISTS idx_titles_discovery_tags ON titles USING GIN(discovery_tags);
     CREATE TABLE IF NOT EXISTS tmdb_discovery_cache (
       cache_key TEXT PRIMARY KEY,
@@ -900,7 +901,8 @@ async function syncDiscoveryData() {
         [feed.tag]
       );
 
-      for (const item of items) {
+      for (let rank = 0; rank < items.length; rank++) {
+        const item = items[rank];
         const title = item.title || item.name || "";
         if (!title || !item.id) continue;
         const releaseDate = item.release_date || item.first_air_date || "";
@@ -914,13 +916,18 @@ async function syncDiscoveryData() {
         await client.query(
           `INSERT INTO titles
             (title, original_title, kind, category, country, year, description,
-             poster, backdrop, rating, featured, tmdb_id, discovery_tags)
-           VALUES ($1,$2,$3,'أخرى',$4,$5,$6,$7,$8,$9,FALSE,$10,ARRAY[$11]::text[])
+             poster, backdrop, rating, featured, tmdb_id, discovery_tags, discovery_positions)
+           VALUES ($1,$2,$3,'أخرى',$4,$5,$6,$7,$8,$9,FALSE,$10,ARRAY[$11]::text[],jsonb_build_object($11,$12))
            ON CONFLICT (tmdb_id, kind) WHERE tmdb_id IS NOT NULL
-           DO UPDATE SET discovery_tags = CASE
-             WHEN $11 = ANY(titles.discovery_tags) THEN titles.discovery_tags
-             ELSE array_append(titles.discovery_tags, $11)
-           END`,
+           DO UPDATE SET
+             discovery_tags = CASE
+               WHEN $11 = ANY(titles.discovery_tags) THEN titles.discovery_tags
+               ELSE array_append(titles.discovery_tags, $11)
+             END,
+             discovery_positions = jsonb_set(
+               COALESCE(titles.discovery_positions, '{}'::jsonb),
+               ARRAY[$11]::text[], to_jsonb($12::integer), true
+             )`,
           [
             title,
             item.original_title || item.original_name || title,
@@ -932,7 +939,8 @@ async function syncDiscoveryData() {
             backdrop,
             Math.max(0, Math.min(10, Number(item.vote_average) || 0)),
             item.id,
-            feed.tag
+            feed.tag,
+            rank + 1
           ]
         );
       }
@@ -971,7 +979,7 @@ app.get("/api/discovery", asyncRoute(async (req, res) => {
               description, poster, backdrop, rating, featured, watch_url, download_url
        FROM titles
        WHERE status = 'published' AND kind = $2 AND $1 = ANY(discovery_tags)
-       ORDER BY rating DESC, year DESC NULLS LAST
+       ORDER BY (discovery_positions->>$1)::integer ASC NULLS LAST, rating DESC
        LIMIT 20`,
       [tag, kind]
     );
