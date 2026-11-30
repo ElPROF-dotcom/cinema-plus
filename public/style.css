@@ -463,3 +463,19 @@
 .provider-item-link{color:inherit;text-decoration:none;cursor:pointer;transition:border-color .2s,background .2s}
 .provider-item-link:hover,.provider-item-link:focus-visible{border-color:#e6b45c99;background:#151d29;outline:none}
 .provider-open-mark{margin-inline-start:auto;color:var(--accent);font-size:13px;flex:none}
+
+ 
+/* World cinema and decade discovery */
+.explore-section{border-top:1px solid var(--line);padding-top:48px;padding-bottom:48px}
+.explore-description{color:var(--muted);font-size:13px;line-height:1.9;margin:9px 0 0}
+.explore-result-meta{color:var(--accent);font-size:12px;margin:18px 0 14px}
+.explore-section .filters select{min-width:190px;max-width:260px}
+.detail-action-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.detail-action-row .primary{margin-top:0}
+#shareTitleBtn{border:1px solid var(--line);background:#ffffff08;color:#f2f4f8;border-radius:8px;padding:11px 16px;font-weight:700;cursor:pointer}
+#shareTitleBtn:hover{border-color:var(--accent);color:var(--accent)}
+@media(max-width:700px){
+ .explore-section .section-head{align-items:flex-start;flex-direction:column;gap:16px}
+ .explore-section .filters,.explore-section .filters select{width:100%;max-width:none}
+ .detail-action-row>*{flex:1}
+}
