@@ -19,7 +19,7 @@
 <header class="topbar">
   <a class="brand" href="/"><span class="brand-mark">C</span><span>CINEMA <b>PLUS</b></span></a>
   <nav class="nav">
-    <a class="active" href="#" data-kind="">الرئيسية</a><a href="#catalog" data-kind="movie">أفلام</a><a href="#catalog" data-kind="series">مسلسلات</a>
+    <a class="active" href="#" data-kind="">الرئيسية</a><a href="#magazine">المجلة</a><a href="#catalog" data-kind="movie">أفلام</a><a href="#catalog" data-kind="series">مسلسلات</a>
   </nav>
   <div class="header-actions">
     <label class="search"><button type="button" id="searchSubmit" class="search-submit" aria-label="بحث" title="بحث">⌕</button><input id="search" placeholder="ابحث عن فيلم أو مسلسل..." enterkeyhint="search"></label>
@@ -82,6 +82,13 @@
     <div class="grid" id="timeTravelGrid"></div><p class="empty hidden" id="timeTravelEmpty">لا توجد أعمال من العقد المختار في المكتبة حاليًا.</p>
   </section>
 
+
+  <section class="content-section magazine-section" id="magazine" aria-labelledby="magazineTitle">
+    <div class="section-head"><div><span class="eyebrow muted">قراءات وحكايات من عالم السينما</span><h2 id="magazineTitle">مجلة <em>CINEMA PLUS</em></h2><p class="magazine-intro">مراجعات وترشيحات ومقارنات وملفات عن صناع الأفلام.</p></div><a class="text-link" href="/magazine">كل المقالات ←</a></div>
+    <div class="magazine-filters" id="magazineCategoryFilters" aria-label="تصنيفات المجلة"></div>
+    <div class="magazine-grid" id="magazineLatest"><p class="loading">جاري تحميل المقالات...</p></div>
+  </section>
+
   <section class="content-section" id="catalog">
     <div class="section-head">
       <div><span class="eyebrow muted">اختار حكايتك</span><h2 id="sectionTitle">اكتشف <em>المحتوى</em></h2></div>
@@ -129,6 +136,24 @@
   <div id="tmdbResults" class="tmdb-results" aria-live="polite"></div>
   <p id="tmdbError" class="form-error"></p>
 </section>
+
+<section class="magazine-admin">
+<h3>📰 مجلة CINEMA PLUS — إدارة المقالات</h3>
+<p class="sub">اكتب مراجعات وترشيحات ومقارنات وملفات سينمائية. المقالات المنشورة فقط تظهر للزوار ومحركات البحث.</p>
+<form id="magazineArticleForm" class="admin-form">
+<input type="hidden" name="id">
+<div class="field"><label>عنوان المقال *</label><input name="title" maxlength="180" required></div>
+<div class="field"><label>الرابط المختصر (Slug)</label><input name="slug" maxlength="180" placeholder="best-egyptian-films"></div>
+<div class="field"><label>التصنيف *</label><select name="category"><option>مراجعات</option><option>ترشيحات</option><option>أخبار سينمائية</option><option>مقارنات</option><option>ممثلون ومخرجون</option><option>قوائم سينمائية</option></select></div>
+<div class="field"><label>رابط صورة الغلاف</label><input name="cover_image" type="url" placeholder="https://..."></div>
+<div class="field wide"><label>وصف مختصر لمحركات البحث *</label><textarea name="excerpt" rows="2" maxlength="300" required></textarea></div>
+<div class="field wide"><label>محتوى المقال *</label><textarea name="content" rows="12" maxlength="50000" required placeholder="اكتب المقال. اترك سطرًا فارغًا بين الفقرات، واكتب ## قبل عنوان فرعي."></textarea><small class="admin-help">اكتب نصًا عاديًا؛ لا حاجة لكتابة HTML.</small></div>
+<label class="check wide"><input name="published" type="checkbox"> نشر المقال فورًا</label>
+<div class="magazine-form-actions wide"><button class="primary" type="submit">حفظ المقال</button><button class="outline" id="magazineArticleReset" type="button">مقال جديد</button></div>
+</form>
+<div id="magazineAdminStatus" class="sub" aria-live="polite"></div><div id="magazineAdminList" class="admin-list"></div>
+</section>
+
 <form id="titleForm" class="admin-form">
   <input type="hidden" name="id"><div class="field"><label>اسم العمل *</label><input name="title" required></div><div class="field"><label>الاسم الأصلي</label><input name="original_title"></div>
   <div class="field"><label>النوع *</label><select name="kind"><option value="movie">فيلم</option><option value="series">مسلسل</option></select></div><div class="field"><label>التصنيف</label><input name="category" placeholder="دراما، أكشن..."></div>
@@ -143,4 +168,5 @@
 </form><h3>المحتوى الحالي</h3><div id="adminList" class="admin-list"></div><p class="form-error" id="adminError"></p></div></div>
 <div class="toast" id="toast"></div>
 <script src="/app.js"></script>
+<script src="/magazine.js" defer></script>
 </body></html>
