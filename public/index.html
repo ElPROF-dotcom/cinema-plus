@@ -14,6 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/interactive-features.css">
 </head>
 <body>
 <header class="topbar">
@@ -47,7 +48,43 @@
       <div class="hero-slide-meta"><span class="live-dot"></span><span>الأكثر رواجًا الآن</span><b id="trendingHeroCounter">جاري تحميل التريند</b></div>
     </div>
     <div class="hero-progress"><span></span></div>
-  </section>n>
+  </section>
+
+  <section class="interactive-hub" id="interactiveHub" aria-labelledby="interactiveHubTitle">
+    <div class="section-head">
+      <div><span class="eyebrow muted">شارك واكتشف والعب</span><h2 id="interactiveHubTitle">تجربة السينما <em>التفاعلية</em></h2></div>
+    </div>
+    <div class="interactive-grid">
+      <article class="interactive-card" aria-labelledby="pickerTitle">
+        <span class="feature-kicker">اكتشاف سريع</span>
+        <h3 id="pickerTitle">🎲 اختارلي فيلم</h3>
+        <p>محتار تتفرج على إيه؟ هنختار لك عملًا عشوائيًا من مكتبة CINEMA PLUS.</p>
+        <div class="picker-result" id="pickerResult" aria-live="polite"><p>جاري تجهيز اقتراح مناسب...</p></div>
+        <button class="interactive-action" id="pickMovieButton" type="button">اختارلي عمل تاني</button>
+        <p class="feature-feedback" id="pickerFeedback"></p>
+      </article>
+
+      <article class="interactive-card" aria-labelledby="quizTitle">
+        <span class="feature-kicker">اختبر معلوماتك</span>
+        <h3 id="quizTitle">🧠 تحدي السينما</h3>
+        <p>خمن اسم الفيلم أو المسلسل من الملصق واجمع نقاطًا مع كل إجابة صحيحة.</p>
+        <img class="quiz-poster" id="quizPoster" src="https://images.unsplash.com/photo-1489599849927-2ee91c9b7c2d?auto=format&fit=crop&w=500&q=80" alt="ملصق سؤال تحدي السينما">
+        <div class="quiz-options" id="quizOptions" aria-label="اختيارات الإجابة"></div>
+        <p class="feature-feedback" id="quizFeedback" aria-live="polite">جاري تجهيز السؤال...</p>
+        <button class="interactive-action" id="nextQuizButton" type="button" disabled>السؤال التالي</button>
+      </article>
+
+      <article class="interactive-card" aria-labelledby="pollTitle">
+        <span class="feature-kicker">رأي الجمهور</span>
+        <h3 id="pollTitle">🏆 تصويت اليوم</h3>
+        <p>اختار العمل اللي تفضله وشوف نتيجة تصويتك.</p>
+        <div class="poll-options" id="dailyPollOptions" aria-label="اختيارات تصويت اليوم"></div>
+        <div class="poll-results" id="dailyPollResults" aria-live="polite"></div>
+        <p class="feature-feedback" id="pollFeedback" aria-live="polite">جاري تجهيز التصويت...</p>
+        <p class="poll-note">نسخة أولية: الأصوات محفوظة على جهازك فقط، وليست تصويتًا عامًا بين جميع الزوار.</p>
+      </article>
+    </div>
+  </section>
 
   <section class="content-section discovery-section hidden" id="trendingMoviesSection">
     <div class="section-head"><div><span class="eyebrow muted">الأكثر رواجًا هذا الأسبوع</span><h2>تريند <em>الأفلام</em></h2></div></div>
@@ -154,4 +191,5 @@
 </form><h3>المحتوى الحالي</h3><div id="adminList" class="admin-list"></div><p class="form-error" id="adminError"></p></div></div>
 <div class="toast" id="toast"></div>
 <script src="/app.js"></script>
+<script src="/interactive-features.js" defer></script>
 </body></html>

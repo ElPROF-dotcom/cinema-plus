@@ -1,0 +1,35 @@
+/* CINEMA PLUS interactive features — batch 01 */
+.interactive-hub{max-width:1600px;margin:0 auto;padding:42px 7% 58px}
+.interactive-hub .section-head{margin-bottom:22px}
+.interactive-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.interactive-card{min-width:0;display:flex;flex-direction:column;gap:14px;padding:20px;background:linear-gradient(145deg,#171e2a,#10151e);border:1px solid #303846;border-radius:16px;box-shadow:0 12px 32px #0002}
+.interactive-card h3{margin:0;color:#f3d39b;font-size:18px}
+.interactive-card p{margin:0;color:var(--muted);font-size:12px;line-height:1.9}
+.interactive-card .feature-kicker{color:var(--accent);font-size:10px;font-weight:800;letter-spacing:1px}
+.interactive-action{width:100%;min-height:43px;border:1px solid #e6b45c66;border-radius:9px;background:#e6b45c;color:#17130b;font-weight:900;padding:10px 14px}
+.interactive-action:disabled{opacity:.55;cursor:not-allowed}
+.picker-result{display:grid;grid-template-columns:78px minmax(0,1fr);gap:12px;align-items:center;padding:10px;background:#0b1018;border:1px solid var(--line);border-radius:11px}
+.picker-result img{width:78px;height:112px;object-fit:cover;border-radius:7px;background:var(--panel2)}
+.picker-result strong{display:block;font-size:13px;margin-bottom:5px}
+.picker-result small{display:block;color:var(--muted);font-size:11px;margin-bottom:9px}
+.picker-result a{color:var(--accent);font-size:11px;font-weight:800}
+.quiz-poster{width:100%;height:145px;object-fit:cover;object-position:center 25%;border-radius:10px;background:var(--panel2)}
+.quiz-options,.poll-options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.quiz-option,.poll-option{min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:#0b1018;color:#e8ebf0;font-size:11px;text-align:right}
+.quiz-option:hover,.poll-option:hover{border-color:var(--accent)}
+.quiz-option:disabled,.poll-option:disabled{cursor:default;opacity:.8}
+.quiz-option.correct{border-color:#55b98a;background:#163426}
+.quiz-option.wrong{border-color:#d86d66;background:#351b1b}
+.feature-feedback{min-height:23px;color:var(--muted);font-size:11px;line-height:1.8}
+.feature-feedback.success{color:#83d7ad}
+.feature-feedback.error{color:#ff9b91}
+.poll-results{display:grid;gap:9px}
+.poll-result-row{display:grid;gap:5px}
+.poll-result-label{display:flex;justify-content:space-between;gap:8px;font-size:11px}
+.poll-result-label span:last-child{color:var(--accent);font-weight:800}
+.poll-track{height:8px;background:#252d3a;border-radius:20px;overflow:hidden}
+.poll-track span{display:block;height:100%;background:linear-gradient(90deg,#c58c3d,#f0ca82);border-radius:20px;transition:width .25s}
+.poll-note{font-size:10px!important;color:#8993a2!important}
+@media(max-width:950px){.interactive-grid{grid-template-columns:1fr 1fr}.interactive-card:last-child{grid-column:1/-1}}
+@media(max-width:650px){.interactive-hub{padding:32px 5% 42px}.interactive-grid{grid-template-columns:1fr}.interactive-card:last-child{grid-column:auto}.interactive-card{padding:16px}.quiz-options,.poll-options{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){.poll-track span{transition:none}}
